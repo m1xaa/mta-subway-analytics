@@ -110,6 +110,7 @@ services:
       - "8888:8888"
     environment:
       HUE_DB_PASSWORD: ${HUE_DB_PASSWORD}
+      HUE_SECRET_KEY: ${HUE_SECRET_KEY}
     depends_on:
       postgres-hue-db:
         condition: service_healthy
@@ -135,6 +136,7 @@ services:
         --username "$$HUE_USER" --email "$$HUE_USER@mta.local" 2>&1 | tail -n 1; exit 0
     environment:
       HUE_DB_PASSWORD: ${HUE_DB_PASSWORD}
+      HUE_SECRET_KEY: ${HUE_SECRET_KEY}
       HUE_USER: ${HUE_USER}
       DJANGO_SUPERUSER_PASSWORD: ${HUE_PASSWORD}
     depends_on:
