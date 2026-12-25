@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<?xml-stylesheet type="text/xsl" href="configuration.xsl"?>
+<configuration>
+  <property><name>mapreduce.framework.name</name><value>yarn</value></property>
+  <property><name>yarn.app.mapreduce.am.resource.mb</name><value>768</value></property>
+  <property><name>yarn.app.mapreduce.am.command-opts</name><value>-Xmx512m -XX:+UseSerialGC</value></property>
+  <property><name>mapreduce.map.memory.mb</name><value>768</value></property>
+  <property><name>mapreduce.reduce.memory.mb</name><value>768</value></property>
+  <property><name>mapreduce.map.java.opts</name><value>-Xmx512m -XX:+UseSerialGC</value></property>
+  <property><name>mapreduce.reduce.java.opts</name><value>-Xmx512m -XX:+UseSerialGC</value></property>
+  <property><name>mapreduce.map.env</name><value>HADOOP_MAPRED_HOME=/opt/hadoop,JAVA_HOME=/opt/java21</value></property>
+  <property><name>mapreduce.reduce.env</name><value>HADOOP_MAPRED_HOME=/opt/hadoop,JAVA_HOME=/opt/java21</value></property>
+  <property><name>yarn.app.mapreduce.am.env</name><value>HADOOP_MAPRED_HOME=/opt/hadoop,JAVA_HOME=/opt/java21</value></property>
+  <property><name>mapreduce.map.output.compress</name><value>true</value></property>
+  <property><name>mapreduce.map.output.compress.codec</name><value>org.apache.hadoop.io.compress.SnappyCodec</value></property>
+  <!-- Mali poslovi se izvršavaju unutar ApplicationMaster-a: manje kontejnera i kraće čekanje. -->
+  <property><name>mapreduce.job.ubertask.enable</name><value>true</value></property>
+  <property><name>mapreduce.job.reduce.slowstart.completedmaps</name><value>1.0</value></property>
+</configuration>

@@ -1,0 +1,84 @@
+# AO12: Citus (koordinator + 2 workera)
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-citus: &citus
+  image: citusdata/citus:15.0-pg17
+  networks: [asvsp]
+  restart: unless-stopped
+  mem_limit: 1g
+  environment:
+    POSTGRES_USER: ${CITUS_USER}
+    POSTGRES_PASSWORD: ${CITUS_PASSWORD}
+    POSTGRES_DB: ${CITUS_DB}
+    PGUSER: ${CITUS_USER}
+    PGPASSFILE: /tmp/.pgpass
+  # Čvorovi se međusobno autentifikuju lozinkom iz .pgpass fajla koji se pravi pri pokretanju.
+  entrypoint: ["/bin/bash", "-c"]
+  command:
+    - >-
+      rm -f /tmp/.pgpass &&
+      printf '*:*:*:%s:%s\n' "$$POSTGRES_USER" "$$POSTGRES_PASSWORD" > /tmp/.pgpass &&
+      chmod 600 /tmp/.pgpass && chown postgres:postgres /tmp/.pgpass &&
+      exec docker-entrypoint.sh postgres
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 5s
+    retries: 30
+
+services:
+  # =========================================================================
+  # AO12: Citus (koordinator + 2 workera), šeme realtime i marts
+  # =========================================================================
+  citus-coordinator:
+    <<: *citus
+    hostname: citus-coordinator
+    ports:
+      - "127.0.0.1:5432:5432"     # samo lokalno
+    volumes:
+      - citus_coordinator:/var/lib/postgresql/data
+
+  citus-worker1:
+    <<: *citus
+    hostname: citus-worker1
+    volumes:
+      - citus_worker1:/var/lib/postgresql/data
+
+  citus-worker2:
+    <<: *citus
+    hostname: citus-worker2
+    volumes:
+      - citus_worker2:/var/lib/postgresql/data
+
+  # Jednokratno: registracija workera, šeme i distribuirane tabele.
+  citus-init:
+    image: citusdata/citus:15.0-pg17
+    networks: [asvsp]
+    restart: "no"
+    entrypoint: ["/bin/bash", "/init/init.sh"]
+    mem_limit: 256m
+    environment:
+      POSTGRES_USER: ${CITUS_USER}
+      POSTGRES_DB: ${CITUS_DB}
+      PGPASSWORD: ${CITUS_PASSWORD}
+    volumes:
+      - ./citus/init.sh:/init/init.sh:ro
+      - ./citus/init.sql:/init/init.sql:ro
+    depends_on:
+      citus-coordinator:
+        condition: service_healthy
+      citus-worker1:
+        condition: service_healthy
+      citus-worker2:
+        condition: service_healthy
+
+volumes:
+  citus_coordinator:
+  citus_worker1:
+  citus_worker2:

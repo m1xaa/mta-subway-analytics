@@ -1,0 +1,194 @@
+# AO6: HDFS data lake, AO7: YARN (MapReduce za Hive upite)
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-hadoop-conf:
+  - &hadoop-core ./hadoop/config/core-site.xml:/opt/hadoop/etc/hadoop/core-site.xml:ro
+  - &hadoop-hdfs ./hadoop/config/hdfs-site.xml:/opt/hadoop/etc/hadoop/hdfs-site.xml:ro
+  - &hadoop-mapred ./hadoop/config/mapred-site.xml:/opt/hadoop/etc/hadoop/mapred-site.xml:ro
+  - &hadoop-yarn ./hadoop/config/yarn-site.xml:/opt/hadoop/etc/hadoop/yarn-site.xml:ro
+
+x-hadoop: &hadoop
+  image: asvsp-hadoop:3.5.0
+  build: ./hadoop
+  networks: [asvsp]
+  restart: unless-stopped
+  mem_limit: 768m      # JVM heap 256m + ne-heap memorija
+  environment:
+    HADOOP_HEAPSIZE_MAX: 256m
+    # Štedljive JVM opcije: mali heap koji se vraća sistemu i manje native memorije.
+    HADOOP_OPTS: &jvm-lean >-
+      -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+      -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+    MALLOC_ARENA_MAX: 2
+
+services:
+  # =========================================================================
+  # AO6: HDFS data lake (NameNode + 2 DataNode, replikacija 2)
+  # AO7: YARN za MapReduce izvršavanje Hive upita
+  # =========================================================================
+  namenode:
+    <<: *hadoop
+    hostname: namenode
+    mem_limit: 1g        # JVM heap 384m + rezerva za hdfs komande unutar kontejnera
+    command: ["hdfs", "namenode"]
+    ports:
+      - "9870:9870"
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+      - hadoop_namenode:/hadoop/dfs/name
+    environment:
+      HADOOP_HEAPSIZE_MAX: 384m
+      HADOOP_OPTS: *jvm-lean
+      MALLOC_ARENA_MAX: 2
+      ENSURE_NAMENODE_DIR: /hadoop/dfs/name/current
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z namenode 9000 && nc -z namenode 9870"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  datanode1: &datanode
+    <<: *hadoop
+    hostname: datanode1
+    command: ["hdfs", "datanode"]
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+      - hadoop_datanode1:/hadoop/dfs/data
+    depends_on:
+      namenode:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z $$(hostname) 9864"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  datanode2:
+    <<: *datanode
+    hostname: datanode2
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+      - hadoop_datanode2:/hadoop/dfs/data
+
+  resourcemanager:
+    <<: *hadoop
+    hostname: resourcemanager
+    command:
+      - /bin/bash
+      - -ec
+      - |
+        until hdfs dfsadmin -safemode get 2>/dev/null | grep -q 'Safe mode is OFF'; do sleep 2; done
+        exec yarn resourcemanager
+    ports:
+      - "8088:8088"
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+    depends_on:
+      datanode1:
+        condition: service_healthy
+      datanode2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z $$(hostname) 8088"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+
+  # Hive 4.2.1 je preveden za Javu 21, a Hadoop slika ima Javu 17. MapReduce kontejneri
+  # na YARN-u zato koriste Javu 21 iz Hive slike (volumen jdk21, JAVA_HOME u mapred-site.xml).
+  jdk21:
+    image: asvsp-hive:4.2.1
+    build: ./hive
+    networks: [asvsp]
+    restart: "no"
+    entrypoint: ["/opt/java/openjdk/bin/java", "-version"]
+    mem_limit: 256m
+    volumes:
+      - jdk21:/opt/java/openjdk
+
+  nodemanager1: &nodemanager
+    <<: *hadoop
+    hostname: nodemanager1
+    command: ["yarn", "nodemanager"]
+    mem_limit: 2560m     # NodeManager + YARN kontejneri (1536 MB, yarn-site.xml)
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+      - jdk21:/opt/java21:ro
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+      jdk21:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z $$(hostname) 8042"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  nodemanager2:
+    <<: *nodemanager
+    hostname: nodemanager2
+
+  historyserver:
+    <<: *hadoop
+    hostname: historyserver
+    command: ["yarn", "timelineserver"]
+    ports:
+      - "8188:8188"
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - *hadoop-mapred
+      - *hadoop-yarn
+      - hadoop_historyserver:/hadoop/yarn/timeline
+    depends_on:
+      resourcemanager:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z $$(hostname) 8188"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # Jednokratno: struktura Bronze/Silver/Gold zona na HDFS-u.
+  hdfs-init:
+    <<: *hadoop
+    restart: "no"
+    command: ["bash", "/init/init_hdfs.sh"]
+    volumes:
+      - *hadoop-core
+      - *hadoop-hdfs
+      - ./hadoop/init_hdfs.sh:/init/init_hdfs.sh:ro
+    depends_on:
+      datanode1:
+        condition: service_healthy
+      datanode2:
+        condition: service_healthy
+
+volumes:
+  hadoop_namenode:
+  hadoop_datanode1:
+  hadoop_datanode2:
+  hadoop_historyserver:
+  jdk21:

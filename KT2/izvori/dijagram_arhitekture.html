@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<title>Dijagram arhitekture</title>
+<style>
+  :root{
+    --ink:#0f172a; --muted:#475569; --line:#cbd5e1;
+    --batch:#2563eb; --batch-bg:#eff6ff;
+    --stream:#ea580c; --stream-bg:#fff7ed;
+    --ref:#7c3aed; --ref-bg:#f5f3ff;
+    --serve:#059669; --serve-bg:#ecfdf5;
+    --orch:#475569; --orch-bg:#f1f5f9;
+    --bronze:#a16207; --bronze-bg:#fdf4e7;
+    --silver:#64748b; --silver-bg:#f8fafc;
+    --gold:#b45309; --gold-bg:#fffbeb;
+  }
+  @page{size:2960px 1610px;margin:0}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff}
+  body{font-family:"IBM Plex Sans",sans-serif;color:var(--ink);font-size:14px;line-height:1.35}
+  #canvas{position:relative;width:2960px;height:1610px;background:#fff;overflow:hidden}
+  .abs{position:absolute}
+  .mono{font-family:"IBM Plex Mono",monospace;font-size:12.5px}
+  h1{margin:0;font-size:30px;font-weight:700;letter-spacing:-0.2px}
+
+  .band{position:absolute;border-radius:10px}
+  .band-label{position:absolute;font-size:12.5px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase}
+
+  .boundary{position:absolute;border:2px dashed #0ea5e9;border-radius:16px}
+  .boundary-label{position:absolute;background:#fff;padding:0 10px;font-size:13px;font-weight:700;color:#0284c7;letter-spacing:1.2px}
+
+  .colhead{position:absolute;font-size:12.5px;font-weight:700;letter-spacing:1.4px;color:var(--muted);text-transform:uppercase}
+
+  .box{position:absolute;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+  .box .t{font-weight:700;font-size:16.5px;line-height:1.2}
+  .box .s{color:var(--muted);font-size:13px;margin-top:3px}
+  .box ul{margin:6px 0 0 0;padding-left:16px}
+  .box li{margin:2px 0;font-size:13px}
+  .tag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.8px;padding:2px 7px;border-radius:999px;margin-bottom:5px;text-transform:uppercase}
+  .ao{position:absolute;top:-10px;right:10px;background:#0f172a;color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.4px}
+  .ao-inline{display:inline-block;background:#0f172a;color:#fff;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:6px;letter-spacing:.4px;margin-left:8px;vertical-align:1px}
+  .note{font-size:12px;color:var(--muted);margin-top:6px}
+
+  .src-batch{border-color:var(--batch);background:var(--batch-bg)}
+  .src-batch .tag{background:var(--batch);color:#fff}
+  .src-ref{border-color:var(--ref);background:var(--ref-bg)}
+  .src-ref .tag{background:var(--ref);color:#fff}
+  .src-stream{border-color:var(--stream);background:var(--stream-bg)}
+  .src-stream .tag{background:var(--stream);color:#fff}
+
+  .wrap{position:absolute;border:2px solid var(--line);border-radius:14px;background:#fff}
+  .wrap .wt{font-weight:700;font-size:17px}
+  .wrap .ws{color:var(--muted);font-size:13px}
+
+  .zone{position:absolute;border-radius:10px;padding:10px 11px;border:1.5px solid}
+  .zone .zt{font-weight:800;font-size:15px;letter-spacing:1px}
+  .zone .zs{font-size:12px;color:var(--muted);margin-bottom:6px}
+  .zone .item{font-family:"IBM Plex Mono",monospace;font-size:12px;padding:3px 6px;margin:3px 0;background:rgba(255,255,255,.85);border-radius:5px;border:1px solid rgba(15,23,42,.08)}
+  .zone .zf{position:absolute;left:11px;right:11px;bottom:9px;font-size:11.5px;color:var(--muted);border-top:1px dashed rgba(15,23,42,.18);padding-top:5px}
+  .bronze{border-color:#d6a35c;background:var(--bronze-bg)} .bronze .zt{color:var(--bronze)}
+  .silver{border-color:#94a3b8;background:var(--silver-bg)} .silver .zt{color:var(--silver)}
+  .gold{border-color:#eab308;background:var(--gold-bg)} .gold .zt{color:var(--gold)}
+
+  .topic{font-family:"IBM Plex Mono",monospace;font-size:12.5px;padding:5px 8px;margin:6px 0;border-radius:6px;background:var(--stream-bg);border:1px solid #fdba74}
+  .topic small{font-family:"IBM Plex Sans",sans-serif;color:var(--muted);font-size:11.5px;display:block}
+
+  .job{padding:5px 8px;margin:5px 0;border-radius:6px;border:1px solid}
+  .job .jn{font-family:"IBM Plex Mono",monospace;font-size:12.5px;font-weight:700}
+  .job .jd{font-size:12px;color:var(--muted)}
+  .jb{background:var(--batch-bg);border-color:#bfdbfe} .jb .jn{color:#1d4ed8}
+  .js{background:var(--stream-bg);border-color:#fed7aa} .js .jn{color:#c2410c}
+  .sq{font-size:12px;margin:2px 0}
+  .sq b{color:var(--stream)}
+
+  .schema{position:absolute;border-radius:10px;border:1.5px solid var(--serve);background:var(--serve-bg);padding:9px 10px}
+  .schema .st{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14px;color:var(--serve)}
+  .schema .ss{font-size:12px;color:var(--muted);margin:2px 0 4px}
+  .schema .item{font-family:"IBM Plex Mono",monospace;font-size:11.5px;padding:2px 0}
+
+  .dag{position:absolute;background:#fff;border:1.5px solid #94a3b8;border-radius:10px;padding:9px 11px}
+  .dag .dn{font-family:"IBM Plex Mono",monospace;font-weight:700;font-size:14.5px}
+  .dag .when{display:inline-block;font-size:11.5px;background:var(--orch);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+  .flow{margin-top:7px;font-size:13px;color:var(--muted);line-height:2.0}
+  .task{display:inline-block;font-family:"IBM Plex Mono",monospace;font-size:12.5px;color:var(--ink);padding:1px 7px;border-radius:5px;border:1px solid #cbd5e1;background:#f8fafc;line-height:1.5}
+  .task.sp{border-color:#fdba74;background:#fff7ed}
+  .task.py{border-color:#bfdbfe;background:#eff6ff}
+  .dag .dnote{font-size:12.5px;color:var(--muted);margin-top:4px}
+
+  .persona{position:absolute;border-radius:12px;padding:12px 14px;border:1.5px solid #cbd5e1;background:#fff}
+  .avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:16px;float:left;margin-right:10px}
+  .persona .pn{font-weight:700;font-size:16.5px}
+  .persona .pr{font-size:12.5px;color:var(--muted)}
+  .persona .pq{clear:both;padding-top:8px;font-size:12.5px}
+  .persona .pq div{margin:3px 0}
+
+  .legend{position:absolute;font-size:13px}
+  .legend .row{display:flex;gap:26px;align-items:center;flex-wrap:wrap}
+  .legend .li{display:flex;align-items:center;gap:8px}
+  svg text{font-family:"IBM Plex Sans",sans-serif}
+</style>
+</head>
+<body>
+<div id="canvas">
+
+  <!-- ===== Naslov ===== -->
+  <div class="abs" style="left:30px;top:30px;width:2900px">
+    <h1>Dijagram arhitekture — Real-Time Subway Operations and Historical Ridership Analytics</h1>
+  </div>
+
+  <!-- ===== Pozadinske trake ===== -->
+  <div class="band" style="left:352px;top:112px;width:2236px;height:696px;background:#f7faff"></div>
+  <div class="band" style="left:352px;top:818px;width:2236px;height:410px;background:#fffaf5"></div>
+  <div class="band-label" style="left:380px;top:776px;color:#93b4f5">Paketna obrada (batch)<span class="ao-inline">AO1</span></div>
+  <div class="band-label" style="left:1150px;top:1204px;color:#f5b38a">Obrada u realnom vremenu (stream)<span class="ao-inline">AO1</span></div>
+
+  <!-- ===== Docker granica ===== -->
+  <div class="boundary" style="left:340px;top:100px;width:2260px;height:1447px"></div>
+  <div class="boundary-label" style="left:364px;top:90px">DOCKER COMPOSE · MREŽA asvsp · SVE KOMPONENTE SU KONTEJNERI · AO2</div>
+
+  <!-- ===== Izvori ===== -->
+  <div class="colhead" style="left:30px;top:272px">Izvori podataka</div>
+
+  <div class="box src-batch" style="left:30px;top:300px;width:280px;height:140px">
+    <span class="tag">Batch · istorijski</span>
+    <div class="t">MTA Subway Hourly Ridership 2020–2024</div>
+    <div class="s">data.ny.gov · SODA API · CSV</div>
+    <div class="note">01.2020–12.2024 · oko 2 mil. redova mesečno</div>
+  </div>
+
+  <div class="box src-ref" style="left:30px;top:470px;width:280px;height:120px">
+    <span class="tag">Referentni</span>
+    <div class="t">MTA Subway Stations &amp; Complexes</div>
+    <div class="s">data.ny.gov · CSV · 445 kompleksa</div>
+    <div class="note">complex_id ↔ gtfs_stop_ids</div>
+  </div>
+
+  <div class="box src-stream" style="left:30px;top:940px;width:280px;height:200px">
+    <span class="tag">Stream · osvežavanje ~30 s</span>
+    <div class="t">MTA GTFS-Realtime</div>
+    <div class="s">api.mta.info · 8 feedova · protobuf</div>
+    <ul>
+      <li>trip updates (prognoze dolaska)</li>
+      <li>servisna obaveštenja (alerts)</li>
+    </ul>
+    <div class="note">po snimku oko 810 vožnji i 18 hilj. prognoza</div>
+  </div>
+
+  <!-- ===== Prikupljanje ===== -->
+  <div class="box" style="left:370px;top:320px;width:250px;height:300px;border-color:var(--batch)">
+    <span class="tag" style="background:var(--orch);color:#fff">Airflow · DAG ingest_batch</span>
+    <div class="t">Preuzimanje batch podataka</div>
+    <div class="s">Python taskovi na Airflow worker-u</div>
+    <ul>
+      <li><span class="mono">download_month</span> × 60 meseci, najviše 4 paralelno</li>
+      <li>SODA API → WebHDFS → Bronze</li>
+      <li>neuspeli mesec se ponavlja sam</li>
+      <li>stanice: DAG <span class="mono">refresh_stations</span>, nedeljno</li>
+    </ul>
+    <div class="ao">AO3</div>
+  </div>
+
+  <div class="box" style="left:370px;top:930px;width:250px;height:250px;border-color:var(--stream)">
+    <span class="tag" style="background:var(--stream);color:#fff">Docker servis · 24/7</span>
+    <div class="t">GTFS-RT Producer</div>
+    <div class="s">Python · restart: unless-stopped · van Airflow-a</div>
+    <ul>
+      <li>čita 8 feedova + alerts na 30 s</li>
+      <li>protobuf → JSON</li>
+      <li>šalje samo izmenjene prognoze</li>
+      <li>→ <span class="mono">mta.trip_updates</span>, <span class="mono">mta.alerts</span></li>
+    </ul>
+    <div class="ao">AO4</div>
+  </div>
+
+  <!-- ===== Hive ===== -->
+  <div class="box" style="left:670px;top:140px;width:800px;height:84px;border-color:#a8a29e">
+    <div class="t">Apache Hive 4</div>
+    <div class="s">Metastore: katalog Silver i Gold tabela (PostgreSQL) · HiveServer2: SQL pristup za Hue (MapReduce na YARN-u: resourcemanager + 2 nodemanager-a)</div>
+    <div class="ao">AO7</div>
+  </div>
+
+  <!-- ===== Jezero podataka ===== -->
+  <div class="wrap" style="left:670px;top:250px;width:800px;height:460px;border-color:#a8a29e">
+    <div style="padding:10px 16px">
+      <div class="wt">Jezero podataka · HDFS <span style="font-weight:400;color:var(--muted);font-size:14px">(NameNode + 2 DataNode, replikacija 2)</span></div>
+    </div>
+    <div class="ao">AO6</div>
+  </div>
+
+  <div class="zone bronze" style="left:686px;top:296px;width:230px;height:400px">
+    <div class="zt">BRONZE</div>
+    <div class="zs">sirovi podaci, ne menjaju se</div>
+    <div class="item">ridership/ <span style="color:#94a3b8">year=/month=</span></div>
+    <div class="item">stations/ <span style="color:#94a3b8">dt=</span></div>
+    <div class="item">gtfs_rt/trip_updates/</div>
+    <div class="item">gtfs_rt/alerts/ <span style="color:#94a3b8">dt=/hour=</span></div>
+    <div class="zf">CSV, JSON · pune je ingest_batch, refresh_stations i stream_archive</div>
+  </div>
+
+  <div class="zone silver" style="left:952px;top:296px;width:230px;height:400px">
+    <div class="zt">SILVER</div>
+    <div class="zs">očišćeno, standardizovano</div>
+    <div class="item">ridership_clean <span style="color:#94a3b8">year=/month=</span></div>
+    <div class="item">station</div>
+    <div class="item">stop_complex_map</div>
+    <div class="zf">Parquet + Snappy · pune je bronze_to_silver_* poslovi · AO7</div>
+  </div>
+
+  <div class="zone gold" style="left:1218px;top:296px;width:230px;height:400px">
+    <div class="zt">GOLD</div>
+    <div class="zs">skladište podataka · zvezdasta šema</div>
+    <div class="item" style="font-weight:700">fact_ridership_hourly</div>
+    <div class="item">dim_station · dim_date</div>
+    <div class="item">dim_hour · dim_fare_class</div>
+    <div class="item">dim_payment_method</div>
+    <div class="item">avg_station_hour</div>
+    <div class="item">mart_b01 … mart_b10</div>
+    <div class="zf">Parquet · Hive tabele · pune je silver_to_gold_*, gold_avg_station_hour, batch_q*</div>
+    <div class="ao">AO8</div>
+  </div>
+
+  <!-- ===== stream_archive ===== -->
+  <div class="box" style="left:700px;top:738px;width:250px;height:118px;border-color:var(--stream);background:var(--stream-bg)">
+    <span class="tag" style="background:var(--stream);color:#fff">Spark Structured Streaming</span>
+    <div class="mono" style="font-weight:700;color:#c2410c">stream_archive.py</div>
+    <div class="s" style="font-size:12px">mta.trip_updates, mta.alerts → Bronze gtfs_rt/ · trigger 5 min · DAG streaming_jobs</div>
+    <div class="ao">AO11</div>
+  </div>
+
+  <!-- ===== Kafka ===== -->
+  <div class="wrap" style="left:670px;top:905px;width:460px;height:285px;border-color:var(--stream)">
+    <div style="padding:10px 14px">
+      <div class="wt">Apache Kafka 4 <span style="font-weight:400;color:var(--muted);font-size:14px">· 2 brokera (KRaft) + Kafka UI</span></div>
+      <div class="ws">replikacija 2 · retencija 3 dana · zstd · teme kreira skripta pri pokretanju</div>
+      <div class="topic">mta.trip_updates<small>6 particija · ključ route_id · piše: producer</small></div>
+      <div class="topic">mta.alerts<small>2 particije · ključ alert_id · piše: producer</small></div>
+      <div class="topic">mta.stop_events<small>6 particija · ključ route_id · piše: stream_enrich</small></div>
+      <div class="topic" style="background:#fff">mta.dlq<small>poruke koje nije moguće parsirati · piše: producer</small></div>
+    </div>
+    <div class="ao">AO5</div>
+  </div>
+
+  <!-- ===== Spark ===== -->
+  <div class="wrap" style="left:1520px;top:250px;width:440px;height:960px;border-color:#e25a1c">
+    <div style="padding:9px 14px">
+      <div class="wt">Apache Spark 4 <span style="font-weight:400;color:var(--muted);font-size:14px">· standalone: spark-master + 2 workera</span></div>
+    </div>
+  </div>
+
+  <div class="box" style="left:1535px;top:296px;width:410px;height:452px;border-color:var(--batch)">
+    <div class="t" style="color:var(--batch)">Paketni poslovi (PySpark)</div>
+    <div class="s">pokreće ih Airflow DAG batch_pipeline (spark-submit); poslove sa stanicama i DAG refresh_stations</div>
+    <div class="job jb"><div class="jn">bronze_to_silver_ridership.py</div><div class="jd">CSV → Parquet, tipovi, vreme, duplikati</div></div>
+    <div class="job jb"><div class="jn">bronze_to_silver_stations.py</div><div class="jd">stanice + stop_complex_map (stop_id → complex_id)</div></div>
+    <div class="job jb"><div class="jn">silver_to_gold_dimensions.py</div><div class="jd">dim_station, dim_date, dim_hour, dim_fare_class, dim_payment_method</div></div>
+    <div class="job jb"><div class="jn">silver_to_gold_fact.py</div><div class="jd">fact_ridership_hourly</div></div>
+    <div class="job jb"><div class="jn">gold_avg_station_hour.py</div><div class="jd">prosečna posećenost: stanica × dan u nedelji × sat</div></div>
+    <div class="job jb"><div class="jn">batch_q01.py … batch_q10.py</div><div class="jd">10 upita sa window funkcijama → mart_b01 … mart_b10</div></div>
+    <div class="job jb"><div class="jn">export_marts_to_citus.py</div><div class="jd">mart tabele → Citus, šema marts (JDBC)</div></div>
+    <div class="ao">AO9</div>
+  </div>
+
+  <div class="box" style="left:1535px;top:840px;width:410px;height:356px;border-color:var(--stream)">
+    <div class="t" style="color:var(--stream)">Structured Streaming aplikacije</div>
+    <div class="s">pokreće ih Airflow DAG streaming_jobs · rade stalno · watermark 2 min · trigger 30 s · checkpoint na HDFS-u</div>
+    <div class="job js">
+      <div class="jn">stream_enrich.py</div>
+      <div class="jd">ulaz: mta.trip_updates + stop_complex_map</div>
+      <div class="jd">stanje po (trip_id, stop_id): prva i poslednja prognoza</div>
+      <div class="jd">kašnjenje = poslednja − prva prognoza · broj promena</div>
+      <div class="jd">izlaz: mta.stop_events</div>
+    </div>
+    <div class="job js">
+      <div class="jn">stream_queries.py</div>
+      <div class="jd">ulaz: mta.stop_events, mta.alerts + station, avg_station_hour</div>
+      <div class="sq"><b>S1</b> klizni prozor 15 min — kašnjenja po liniji</div>
+      <div class="sq"><b>S2</b> klizni prozor 30 min — obaveštenja po stanici</div>
+      <div class="sq"><b>S3</b> prozor sesije 5 min — trajanje epizoda kašnjenja</div>
+      <div class="sq"><b>S4</b> klizni prozor 15 min — promene prognoze po liniji</div>
+      <div class="sq"><b>S5</b> 15 min + avg_station_hour — uticaj na putnike</div>
+      <div class="jd">izlaz: Citus, šema realtime (INSERT … ON CONFLICT)</div>
+    </div>
+    <div class="ao">AO10</div>
+  </div>
+
+  <!-- ===== Citus ===== -->
+  <div class="wrap" style="left:2010px;top:300px;width:260px;height:910px;border-color:var(--serve)">
+    <div style="padding:9px 14px">
+      <div class="wt">Citus</div>
+      <div class="ws">distribuirani PostgreSQL · koordinator + 2 workera · rezultati za kontrolne table</div>
+    </div>
+    <div class="ao">AO12</div>
+  </div>
+
+  <div class="schema" style="left:2025px;top:400px;width:230px;height:380px">
+    <div class="st">marts</div>
+    <div class="ss">rezultati 10 batch upita, prepisuju se posle svakog batch_pipeline pokretanja</div>
+    <div class="item">b01_hourly_profile</div>
+    <div class="item">b02_borough_totals</div>
+    <div class="item">b03_fare_classes</div>
+    <div class="item">b04_top_stations_borough</div>
+    <div class="item">b05_peak_difference</div>
+    <div class="item">b06_omny_metrocard_mom</div>
+    <div class="item">b07_transfer_share</div>
+    <div class="item">b08_station_mom_change</div>
+    <div class="item">b09_rolling_3m</div>
+    <div class="item">b10_station_anomalies</div>
+  </div>
+
+  <div class="schema" style="left:2025px;top:900px;width:230px;height:290px">
+    <div class="st">realtime</div>
+    <div class="ss">rezultati 5 stream upita · distribuirano po route_id / complex_id</div>
+    <div class="item">s1_route_delays_15m</div>
+    <div class="item">s2_station_alerts_30m</div>
+    <div class="item">s3_delay_episodes</div>
+    <div class="item">s4_route_eta_changes_15m</div>
+    <div class="item">s5_station_impact_15m</div>
+  </div>
+
+  <!-- ===== Prikaz ===== -->
+  <div class="box" style="left:2320px;top:140px;width:250px;height:104px;border-color:var(--serve)">
+    <div class="t">Hue</div>
+    <div class="s">SQL upiti nad Gold zonom preko HiveServer2</div>
+    <div class="ao">AO13</div>
+  </div>
+
+  <div class="box" style="left:2320px;top:760px;width:250px;height:200px;border-color:var(--serve)">
+    <div class="t">Metabase</div>
+    <div class="s">kontrolne table · sopstvena PostgreSQL baza za podešavanja</div>
+    <ul>
+      <li>operativna tabla (osvežavanje 1 min)</li>
+      <li>planerska tabla (trendovi)</li>
+      <li>izveštaji bez pisanja SQL-a</li>
+    </ul>
+    <div class="ao">AO13</div>
+  </div>
+
+  <!-- ===== Persone ===== -->
+  <div class="colhead" style="left:2650px;top:302px">Korisnici</div>
+
+  <div class="persona" style="left:2650px;top:330px;width:280px;height:200px;border-color:var(--batch)">
+    <div class="avatar" style="background:var(--batch)">ER</div>
+    <div class="pn">Elena Rodriguez</div>
+    <div class="pr">planerka javnog prevoza</div>
+    <div class="pq">
+      <div>batch pitanja B1–B10</div>
+      <div>streaming pitanja S3 i S5</div>
+      <div style="color:var(--muted)">Metabase table i SQL u Hue-u</div>
+    </div>
+  </div>
+
+  <div class="persona" style="left:2650px;top:980px;width:280px;height:200px;border-color:var(--stream)">
+    <div class="avatar" style="background:var(--stream)">MJ</div>
+    <div class="pn">Marcus Johnson</div>
+    <div class="pr">MTA operativni tim, rukovodilac smene</div>
+    <div class="pq">
+      <div>streaming pitanja S1–S5</div>
+      <div>batch pitanja B4, B5, B7 i B10</div>
+      <div style="color:var(--muted)">operativna tabla na video-zidu</div>
+    </div>
+  </div>
+
+  <!-- ===== Airflow ===== -->
+  <div class="box" style="left:370px;top:1285px;width:2200px;height:245px;border-color:var(--orch);background:var(--orch-bg)">
+    <div class="t">Apache Airflow 3 <span style="font-weight:400;color:var(--muted);font-size:14px">· orkestracija · api-server, scheduler, dag-processor, Celery worker, Redis, PostgreSQL · Spark taskovi: SparkSubmitOperator → spark://spark-master:7077</span></div>
+    <div class="ao">AO14</div>
+  </div>
+
+  <div class="dag" style="left:390px;top:1331px;width:460px;height:184px">
+    <span class="dn">ingest_batch</span><span class="when">ručno, jednom</span>
+    <div class="flow">
+      <span class="task py">download_month × 60</span> najviše 4 paralelno<br>
+      → <span class="task py">validate_bronze</span> broj redova po mesecu<br>
+      → <span class="task">trigger_batch_pipeline</span>
+    </div>
+    <div class="dnote">Python taskovi · SODA API → WebHDFS → Bronze ridership/</div>
+  </div>
+
+  <div class="dag" style="left:870px;top:1331px;width:640px;height:184px">
+    <span class="dn">batch_pipeline</span><span class="when">posle ingest_batch ili ručno</span>
+    <div class="flow">
+      <span class="task sp">bronze_to_silver_ridership</span> ∥ <span class="task sp">bronze_to_silver_stations</span><br>
+      → <span class="task sp">silver_to_gold_dimensions</span> → <span class="task sp">silver_to_gold_fact</span><br>
+      → <span class="task sp">gold_avg_station_hour</span><br>
+      → <span class="task sp">batch_q01</span> … <span class="task sp">batch_q10</span> paralelno, pool spark = 2<br>
+      → <span class="task sp">export_marts_to_citus</span>
+    </div>
+  </div>
+
+  <div class="dag" style="left:1530px;top:1331px;width:450px;height:184px">
+    <span class="dn">refresh_stations</span><span class="when">@weekly</span>
+    <div class="flow">
+      <span class="task py">download_stations</span><br>
+      → <span class="task sp">bronze_to_silver_stations</span><br>
+      → <span class="task sp">silver_to_gold_dimensions</span>
+    </div>
+    <div class="dnote">osvežava station, stop_complex_map i dim_station</div>
+  </div>
+
+  <div class="dag" style="left:2000px;top:1331px;width:550px;height:184px">
+    <span class="dn">streaming_jobs</span><span class="when">@continuous · max 1 aktivno pokretanje</span>
+    <div class="flow">
+      <span class="task">wait_for_kafka_topics</span> ∥ <span class="task">wait_for_avg_station_hour</span> senzori<br>
+      → <span class="task sp">stream_archive</span> ∥ <span class="task sp">stream_enrich</span> ∥ <span class="task sp">stream_queries</span>
+    </div>
+    <div class="dnote">poslovi rade stalno; ako neki padne, retry ga pokreće od poslednjeg checkpoint-a</div>
+  </div>
+
+  <!-- ===== Strelice ===== -->
+  <svg class="abs" style="left:0;top:0;pointer-events:none" width="2960" height="1610" viewBox="0 0 2960 1610">
+    <defs>
+      <marker id="mb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/></marker>
+      <marker id="ms" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#ea580c"/></marker>
+      <marker id="mr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7c3aed"/></marker>
+      <marker id="mg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#059669"/></marker>
+      <marker id="mo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#475569"/></marker>
+    </defs>
+    <g fill="none" stroke-width="2.6" stroke-linejoin="round">
+      <!-- izvori -->
+      <path d="M310 370 H368" stroke="#2563eb" marker-end="url(#mb)"/>
+      <path d="M310 530 H368" stroke="#7c3aed" marker-end="url(#mr)"/>
+      <path d="M310 1040 H368" stroke="#ea580c" marker-end="url(#ms)"/>
+      <!-- ingest -> bronze -->
+      <path d="M620 420 H684" stroke="#2563eb" marker-end="url(#mb)"/>
+      <!-- zone -->
+      <path d="M916 500 H950" stroke="#2563eb" marker-end="url(#mb)"/>
+      <path d="M1182 500 H1216" stroke="#2563eb" marker-end="url(#mb)"/>
+      <!-- spark batch <-> jezero -->
+      <path d="M1533 520 H1472" stroke="#2563eb" marker-start="url(#mb)" marker-end="url(#mb)"/>
+      <!-- export -> marts -->
+      <path d="M1945 708 H2023" stroke="#2563eb" marker-end="url(#mb)"/>
+      <!-- producer -> kafka -->
+      <path d="M620 1060 H668" stroke="#ea580c" marker-end="url(#ms)"/>
+      <!-- kafka -> stream_archive -> bronze -->
+      <path d="M820 905 V858" stroke="#ea580c" marker-end="url(#ms)"/>
+      <path d="M820 738 V698" stroke="#ea580c" marker-end="url(#ms)"/>
+      <!-- kafka <-> streaming -->
+      <path d="M1130 950 H1533" stroke="#ea580c" marker-end="url(#ms)"/>
+      <path d="M1535 1010 H1132" stroke="#ea580c" marker-end="url(#ms)"/>
+      <path d="M1130 1150 H1533" stroke="#ea580c" marker-end="url(#ms)"/>
+      <!-- stream_queries -> realtime -->
+      <path d="M1945 1150 H2023" stroke="#ea580c" marker-end="url(#ms)"/>
+    </g>
+    <!-- referentni podaci za join -->
+    <g fill="none" stroke="#7c3aed" stroke-width="2.6" stroke-dasharray="9 6">
+      <path d="M1160 698 V800"/>
+      <path d="M1380 698 V800"/>
+      <path d="M1160 800 H1500 V875 H1533" marker-end="url(#mr)"/>
+    </g>
+    <!-- katalog / orkestracija -->
+    <g fill="none" stroke="#475569" stroke-width="2.2" stroke-dasharray="6 5">
+      <path d="M1070 224 V250"/>
+      <path d="M1600 250 V205 H1472"/>
+            <path d="M640 1283 V560 H624" marker-end="url(#mo)"/>
+      <path d="M1190 1283 V1250 H1620 V1213" marker-end="url(#mo)"/>
+      <path d="M1700 1283 V1213" marker-end="url(#mo)"/>
+      <path d="M2280 1283 V1250 H1860 V1213" marker-end="url(#mo)"/>
+    </g>
+    <!-- prikaz -->
+    <g fill="none" stroke="#059669" stroke-width="2.6">
+      <path d="M2320 170 H1472" marker-end="url(#mg)"/>
+      <path d="M2255 600 H2290 V820 H2318" marker-end="url(#mg)"/>
+      <path d="M2255 1060 H2290 V900 H2318" marker-end="url(#mg)"/>
+      <path d="M2570 190 H2615 V400 H2648" marker-end="url(#mg)"/>
+      <path d="M2570 800 H2615 V480 H2648" marker-end="url(#mg)"/>
+      <path d="M2570 920 H2615 V1060 H2648" marker-end="url(#mg)"/>
+    </g>
+    <!-- oznake -->
+    <g font-size="12.5" fill="#334155" paint-order="stroke" stroke="#fff" stroke-width="5" stroke-linejoin="round">
+      <text x="1172" y="824">Silver: stop_complex_map, station · Gold: avg_station_hour</text>
+      <text x="1150" y="940">mta.trip_updates → stream_enrich</text>
+      <text x="1150" y="1000">stream_enrich → mta.stop_events</text>
+      <text x="1150" y="1140">mta.stop_events, mta.alerts → stream_queries</text>
+      <text x="1960" y="160">SQL upiti (HiveServer2)</text>
+      <text x="1612" y="236">katalog tabela</text>
+      <text x="1200" y="1244">batch_pipeline: spark-submit</text>
+      <text x="1708" y="1270">refresh_stations</text>
+      <text x="1972" y="1244">streaming_jobs: spark-submit</text>
+      <text x="648" y="1270">ingest_batch: Python taskovi</text>
+    </g>
+  </svg>
+
+  <!-- ===== Legenda ===== -->
+  <div class="legend" style="left:30px;top:1567px;width:2900px">
+    <div class="row">
+      <b style="letter-spacing:1px;font-size:12.5px;color:#475569">LEGENDA</b>
+      <span class="li"><svg width="46" height="10"><line x1="0" y1="5" x2="46" y2="5" stroke="#2563eb" stroke-width="3"/></svg> paketni tok podataka</span>
+      <span class="li"><svg width="46" height="10"><line x1="0" y1="5" x2="46" y2="5" stroke="#ea580c" stroke-width="3"/></svg> tok podataka u realnom vremenu</span>
+      <span class="li"><svg width="46" height="10"><line x1="0" y1="5" x2="46" y2="5" stroke="#7c3aed" stroke-width="3" stroke-dasharray="8 5"/></svg> referentni podaci za join</span>
+      <span class="li"><svg width="46" height="10"><line x1="0" y1="5" x2="46" y2="5" stroke="#059669" stroke-width="3"/></svg> čitanje za prikaz i upite</span>
+      <span class="li"><svg width="46" height="10"><line x1="0" y1="5" x2="46" y2="5" stroke="#475569" stroke-width="3" stroke-dasharray="6 5"/></svg> katalog / orkestracija</span>
+      <span class="li"><span class="task py">python task</span> <span class="task sp">Spark posao</span> ∥ paralelno</span>
+      <span class="li"><span class="ao-inline" style="margin-left:0">AO1–AO14</span> arhitekturalne odluke iz dokumenta Sesije_Projektovanja</span>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,809 @@
+% Options for packages loaded elsewhere
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\PassOptionsToPackage{dvipsnames,svgnames,x11names}{xcolor}
+%
+\documentclass[
+  serbian,
+  letterpaper,
+  DIV=11,
+  numbers=noendperiod]{scrartcl}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+% Make \paragraph and \subparagraph free-standing
+\makeatletter
+\ifx\paragraph\undefined\else
+  \let\oldparagraph\paragraph
+  \renewcommand{\paragraph}{
+    \@ifstar
+      \xxxParagraphStar
+      \xxxParagraphNoStar
+  }
+  \newcommand{\xxxParagraphStar}[1]{\oldparagraph*{#1}\mbox{}}
+  \newcommand{\xxxParagraphNoStar}[1]{\oldparagraph{#1}\mbox{}}
+\fi
+\ifx\subparagraph\undefined\else
+  \let\oldsubparagraph\subparagraph
+  \renewcommand{\subparagraph}{
+    \@ifstar
+      \xxxSubParagraphStar
+      \xxxSubParagraphNoStar
+  }
+  \newcommand{\xxxSubParagraphStar}[1]{\oldsubparagraph*{#1}\mbox{}}
+  \newcommand{\xxxSubParagraphNoStar}[1]{\oldsubparagraph{#1}\mbox{}}
+\fi
+\makeatother
+
+
+\usepackage{longtable,booktabs,array}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\usepackage{graphicx}
+\makeatletter
+\newsavebox\pandoc@box
+\newcommand*\pandocbounded[1]{% scales image to fit in text height/width
+  \sbox\pandoc@box{#1}%
+  \Gscale@div\@tempa{\textheight}{\dimexpr\ht\pandoc@box+\dp\pandoc@box\relax}%
+  \Gscale@div\@tempb{\linewidth}{\wd\pandoc@box}%
+  \ifdim\@tempb\p@<\@tempa\p@\let\@tempa\@tempb\fi% select the smaller of both
+  \ifdim\@tempa\p@<\p@\scalebox{\@tempa}{\usebox\pandoc@box}%
+  \else\usebox{\pandoc@box}%
+  \fi%
+}
+% Set default figure placement to htbp
+\def\fps@figure{htbp}
+\makeatother
+
+
+
+\ifLuaTeX
+\usepackage[bidi=basic,shorthands=off]{babel}
+\else
+\usepackage[bidi=default,shorthands=off]{babel}
+\fi
+\ifLuaTeX
+  \usepackage{selnolig} % disable illegal ligatures
+\fi
+
+
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+
+
+
+ 
+
+
+\KOMAoption{captions}{tableheading}
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\AtBeginDocument{%
+\ifdefined\contentsname
+  \renewcommand*\contentsname{Table of contents}
+\else
+  \newcommand\contentsname{Table of contents}
+\fi
+\ifdefined\listfigurename
+  \renewcommand*\listfigurename{List of Figures}
+\else
+  \newcommand\listfigurename{List of Figures}
+\fi
+\ifdefined\listtablename
+  \renewcommand*\listtablename{List of Tables}
+\else
+  \newcommand\listtablename{List of Tables}
+\fi
+\ifdefined\figurename
+  \renewcommand*\figurename{Figure}
+\else
+  \newcommand\figurename{Figure}
+\fi
+\ifdefined\tablename
+  \renewcommand*\tablename{Table}
+\else
+  \newcommand\tablename{Table}
+\fi
+}
+\@ifpackageloaded{float}{}{\usepackage{float}}
+\floatstyle{ruled}
+\@ifundefined{c@chapter}{\newfloat{codelisting}{h}{lop}}{\newfloat{codelisting}{h}{lop}[chapter]}
+\floatname{codelisting}{Listing}
+\newcommand*\listoflistings{\listof{codelisting}{List of Listings}}
+\makeatother
+\makeatletter
+\makeatother
+\makeatletter
+\@ifpackageloaded{caption}{}{\usepackage{caption}}
+\@ifpackageloaded{subcaption}{}{\usepackage{subcaption}}
+\makeatother
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  pdftitle={Sesije projektovanja arhitekture},
+  pdflang={sr},
+  colorlinks=true,
+  linkcolor={blue},
+  filecolor={Maroon},
+  citecolor={Blue},
+  urlcolor={Blue},
+  pdfcreator={LaTeX via pandoc}}
+
+
+\title{Sesije projektovanja arhitekture}
+\usepackage{etoolbox}
+\makeatletter
+\providecommand{\subtitle}[1]{% add subtitle to \maketitle
+  \apptocmd{\@title}{\par {\large #1 \par}}{}{}
+}
+\makeatother
+\subtitle{Real-Time Subway Operations and Historical Ridership
+Analytics}
+\author{}
+\date{17. 12. 2026.}
+\begin{document}
+\maketitle
+
+
+\section{Svrha dokumenta}\label{svrha-dokumenta}
+
+Sistem Real-Time Subway Operations and Historical Ridership Analytics
+objedinjuje istorijske podatke o posećenosti njujorškog metroa
+(2020--2024) i GTFS-Realtime podatke o saobraćaju u jedinstvenu
+platformu za operativni nadzor i planiranje prevoza. Dokument definiše
+arhitekturu sistema na osnovu sesije projektovanja (Architecture Design
+Session, ADS) sa zainteresovanim stranama: zahteve korisnika,
+ograničenja projekta i arhitekturalne odluke AO1--AO14 sa obrazloženjem.
+Oznake odluka odgovaraju oznakama komponenti na dijagramu arhitekture.
+
+\section{Zainteresovane strane}\label{zainteresovane-strane}
+
+\subsection{Marcus Johnson, rukovodilac smene, Rail Control Center (MTA
+operativni
+tim)}\label{marcus-johnson-rukovodilac-smene-rail-control-center-mta-operativni-tim}
+
+Odgovoran je za operativno upravljanje saobraćajem metroa 24/7: reaguje
+na poremećaje i raspoređuje rezervne kompozicije i osoblje. Postojeći
+dispečerski sistemi prikazuju kašnjenja pojedinačnih vozova, ali ne i
+broj pogođenih putnika, pa se prioriteti određuju na osnovu iskustva.
+Potreban mu je operativni dashboard sa latencijom do dva minuta, koji
+rangira linije i stanice po kašnjenju i uticaju na putnike. Ne koristi
+SQL.
+
+\subsection{Elena Rodriguez, viša planerka, Operations Planning (planeri
+javnog
+prevoza)}\label{elena-rodriguez-viux161a-planerka-operations-planning-planeri-javnog-prevoza}
+
+Odgovorna je za analizu potražnje, planiranje frekvencije i mesečno
+izveštavanje rukovodstva. Istorijski podaci o posećenosti (preko 2
+miliona redova mesečno) prevazilaze mogućnosti Excel-a, pa se izveštaji
+sastavljaju ručno i kasne nedeljama. Potrebni su joj pouzdani trendovi
+po stanicama, opštinama i tarifama, kao i mogućnost ad-hoc SQL upita.
+
+\subsection{Analitička pitanja po
+korisniku}\label{analitiux10dka-pitanja-po-korisniku}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.8000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.2000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pitanje
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Korisnik
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+B1 Prosečan broj putnika po satu u danu & Elena \\
+B2 Ukupan broj putnika po opštini & Elena \\
+B3 Tarifne kategorije sa najviše vožnji & Elena \\
+B4 Stanice sa najvećim prosekom radnim danima, rangirane unutar opštine
+& Elena, Marcus \\
+B5 Razlika jutarnjeg i večernjeg špica po stanici, sa rangiranjem &
+Elena, Marcus \\
+B6 Mesečna promena (\%) OMNY i MetroCard vožnji & Elena \\
+B7 Udeo presedanja po stanici, rangirano & Elena, Marcus \\
+B8 Stanice sa najvećim mesečnim rastom ili padom & Elena \\
+B9 Mesečna posećenost u odnosu na pokretni tromesečni prosek & Elena \\
+B10 Najveća odstupanja od uobičajene posećenosti & Elena, Marcus \\
+S1 Linije sa najvećim prosečnim brojem kašnjenja u poslednjih 15 min &
+Marcus \\
+S2 Stanice sa najviše aktivnih servisnih obaveštenja u poslednjih 30 min
+& Marcus \\
+S3 Prosečno trajanje epizoda kašnjenja po liniji & Marcus, Elena \\
+S4 Linije sa najviše promena očekivanog vremena dolaska u poslednjih 15
+min & Marcus \\
+S5 Stanice sa najviše kašnjenja, ponderisano prosečnom posećenošću &
+Marcus, Elena \\
+\end{longtable}
+}
+
+\section{Trenutno stanje}\label{trenutno-stanje}
+
+\begin{itemize}
+\tightlist
+\item
+  Izveštavanje o posećenosti je ručno i kasni nedeljama.
+\item
+  Ne postoji objedinjen prikaz kašnjenja, servisnih obaveštenja i
+  opterećenja stanica.
+\item
+  Identifikatori stanica nisu usklađeni između izvora
+  (\texttt{station\_complex\_id} u ridership skupu, GTFS
+  \texttt{stop\_id} u realnom vremenu).
+\item
+  Istorija kašnjenja se ne čuva.
+\end{itemize}
+
+Ne postoji sistem koji se migrira. Izvori su javni skupovi MTA na
+portalu data.ny.gov i GTFS-Realtime feedovi.
+
+\section{Upitnik}\label{upitnik}
+
+\subsection{Deo 1: Okvir projekta}\label{deo-1-okvir-projekta}
+
+\textbf{1.1 Da li se rešenje implementira u oblaku?}\\
+Rešenje se implementira on-premise, na jednom serveru sa 16 GB RAM-a i
+16 jezgara. Sve komponente se izvršavaju kao Docker kontejneri i podižu
+jednom komandom. Posledica: isključivo open-source komponente koje se
+izvršavaju lokalno (Hadoop, Spark, Kafka, Airflow) i precizno
+dimenzionisanje memorije po kontejneru.
+
+\textbf{1.2 Da li je rešenje novo ili se migrira postojeće?}\\
+Rešenje je novo; ne postoji sistem ni šema koji se migriraju. Postojeći
+izveštaji se zasnivaju na ručnim CSV izvozima, a dispečerski sistemi ne
+čuvaju istoriju. Posledica: model podataka se projektuje od početka, uz
+ograničenje na formate izvora (CSV i GTFS-Realtime protobuf).
+
+\textbf{1.3 Kojim veštinama raspolaže inženjerski tim?}\\
+Tim poseduje iskustvo sa Python-om, SQL-om i Hadoop ekosistemom (HDFS,
+Hive, Spark, Kafka). Iskustvo sa Flink-om, Druid-om i cloud servisima ne
+postoji. Posledica: batch i stream obrada se implementiraju u Apache
+Spark-u (PySpark), a orkestracija u Apache Airflow-u, čime se zadržava
+jedan jezik i jedan API.
+
+\textbf{1.4 Koliki je budžet?}\\
+Budžet za licence i infrastrukturu ne postoji. Rešenje se izvršava na
+postojećem hardveru. Posledica: isključeni su komercijalni BI alati i
+upravljani servisi; za vizualizaciju se koristi Metabase, a za serving
+sloj Citus.
+
+\textbf{1.5 Koji je rok?}\\
+Arhitektura mora biti uspostavljena i pokrenuta u kontejnerima do
+sredine februara.
+
+\textbf{1.6 Da li su prihvatljive komponente trećih strana, open-source
+i preview verzije?}\\
+Open-source komponente su prihvatljive, preview verzije nisu. Koriste se
+stabilne verzije: Hadoop 3, Hive 4, Spark 4, Kafka 4 i Airflow 3.
+Posledica: spoljne biblioteke su ograničene na neophodne
+(\texttt{gtfs-realtime-bindings}, PostgreSQL JDBC drajver).
+
+\subsection{Deo 2: Podaci}\label{deo-2-podaci}
+
+\textbf{2.1 Da li postoje nerelacioni podaci?}\\
+Ridership i Stations su tabelarni CSV skupovi. GTFS-Realtime poruke su
+ugnježdene protobuf strukture: vožnja sadrži listu prognoza po
+stanicama, a obaveštenje listu pogođenih linija i stanica. Posledica:
+Bronze zona čuva polustrukturirane JSON zapise, a Spark Structured
+Streaming ih normalizuje na nivo vožnja--stanica.
+
+\textbf{2.2 Koliki je obim podataka?}\\
+Ridership obuhvata 60 meseci (01.2020--12.2024); mart 2023. sadrži
+2.149.564 redova, što daje procenu od 110--130 miliona redova i preko 20
+GB CSV-a. Stations sadrži 445 stanica (kompleksa), a snimak svih osam
+GTFS-RT feedova iznosi oko 750 KB. Posledica: distribuirano skladištenje
+(HDFS) i obrada (Spark), uz konverziju u kolonarni format Parquet u
+Silver zoni.
+
+\textbf{2.3 Da li postoje tokovi podataka?}\\
+GTFS-Realtime se osvežava na približno 30 sekundi. Snimak sadrži oko 810
+vožnji, 18.000 prognoza dolaska i oko 200 aktivnih servisnih
+obaveštenja, a pitanja S1--S5 zahtevaju rezultate za poslednjih 15--30
+minuta. Posledica: pored batch obrade, arhitektura dobija sloj za obradu
+u realnom vremenu (Lambda obrazac).
+
+\textbf{2.4 Koliki je dnevni obim uvoza?}\\
+Istorijski ridership se učitava jednokratno, a zatim po objavljivanju
+novih perioda. Stream generiše oko 2.880 snimaka, odnosno oko 2 GB
+sirovih podataka dnevno; producer prosleđuje samo izmenjene prognoze, pa
+je obim u Kafki manji. Posledica: retencija u Kafki je 3 dana, a trajna
+arhiva toka se čuva u Bronze zoni.
+
+\textbf{2.5 Da li su izvori u oblaku ili on-premise?}\\
+Oba izvora su javni HTTP API-ji (data.ny.gov SODA API i api.mta.info)
+bez autentifikacije. Endpoint za preuzimanje celog CSV-a
+(\texttt{rows.csv}) vraća HTTP 410, pa se podaci preuzimaju preko SODA
+API-ja po mesecima. Posledica: ingest mora biti otporan na prekide i
+ponovljiv na nivou pojedinačnog meseca.
+
+\textbf{2.6 Da li je prenos podataka izazov?}\\
+Inicijalni prenos 60 meseci jednim zahtevom nije izvodljiv zbog
+vremenskog ograničenja API-ja, pa se deli na 60 nezavisnih Airflow
+taskova sa automatskim ponavljanjem. Za stream je kritično da se poruke
+ne izgube pri zastoju obrade. Posledica: Kafka kao bafer između
+producer-a i Spark-a; unutar klastera podaci ostaju na HDFS-u, a u Citus
+se prenose samo agregirani rezultati.
+
+\subsection{Deo 3: Upotreba podataka}\label{deo-3-upotreba-podataka}
+
+\textbf{3.1 Da li su potrebni dashboard-i, ad-hoc upiti ili oboje?}\\
+Potrebno je oboje: operativni tim koristi isključivo dashboard-e, a
+planeri i ad-hoc SQL upite. Dashboard-i moraju da se učitavaju u
+nekoliko sekundi. Posledica: Metabase nad unapred izračunatim
+rezultatima u Citus-u i Hue nad Gold zonom preko HiveServer2.
+
+\textbf{3.2 Da li je obrada paketna, interaktivna ili oboje?}\\
+Pitanja B1--B10 se računaju paketno nad celom istorijom, nakon
+učitavanja i pri svakom osvežavanju. Pitanja S1--S5 se računaju
+kontinuirano, a ad-hoc upiti su interaktivni, sa prihvatljivim vremenom
+odziva do nekoliko desetina sekundi. Posledica: batch rezultati se
+materijalizuju kao tabele, a ad-hoc upiti se izvršavaju preko Hive-a.
+
+\textbf{3.3 Koliko brzo izveštaji moraju biti dostupni (SLA)?}\\
+Operativni dashboard sme da kasni najviše 1--2 minuta za stvarnim
+stanjem; trigger stream obrade od 30 s i osvežavanje dashboard-a na 1
+minut daju ukupnu latenciju od oko 1 minuta. Za planerske izveštaje
+dovoljno je dnevno osvežavanje, uz učitavanje dashboard-a u nekoliko
+sekundi. Posledica: rezultati se upisuju u Citus, a dashboard-i ne
+čitaju podatke direktno sa HDFS-a.
+
+\textbf{3.4 Da li su potrebne prediktivne analize ili mašinsko
+učenje?}\\
+Prediktivna analitika nije u obimu projekta. Pitanje B10 se rešava
+statistički, kao odstupanje od proseka i standardne devijacije za isti
+dan u nedelji i sat. Posledica: sirovi podaci i arhiva toka se trajno
+čuvaju, kako bi naknadno modelovanje bilo moguće bez ponovnog
+prikupljanja.
+
+\textbf{3.5 Koliko je istovremenih korisnika?}\\
+Očekuje se 10--20 istovremenih korisnika, pretežno u radnom vremenu:
+dispečeri u smeni i 5--10 planera. Taj broj ne zahteva skaliranje
+prezentacionog sloja. Posledica: dashboard-i čitaju male, unapred
+agregirane tabele, bez upita nad HDFS-om pri svakom otvaranju.
+
+\textbf{3.6 Kakve su veštine krajnjih korisnika i da li je potreban
+self-service?}\\
+Operativni tim ne koristi SQL; planeri poznaju osnove SQL-a i zahtevaju
+self-service izveštavanje. Metabase omogućava izradu upita i filtera
+kroz grafički interfejs. Posledica: Metabase pokriva oba profila
+korisnika, a Gold zona je modelovana kao zvezdasta šema radi
+jednostavnih ad-hoc upita u Hue-u.
+
+\subsection{Deo 4: Zahtevi i
+ograničenja}\label{deo-4-zahtevi-i-ograniux10denja}
+
+\textbf{4.1 Kakvi su zahtevi za visoku dostupnost i oporavak (RTO,
+RPO)?}\\
+Za operativni deo RTO iznosi oko 5 minuta, uz RPO jednak nuli za poruke
+iz toka; istorijski podaci nisu kritični jer se mogu ponovo preuzeti sa
+izvora. Rešenje se izvršava na jednom serveru, pa zaštita od otkaza
+celog čvora nije u obimu. Posledica: Kafka sa 2 brokera i replikacijom
+2, HDFS sa replikacijom 2 i checkpoint streaming aplikacija na HDFS-u.
+
+\textbf{4.2 Da li sistem mora da radi 24/7?}\\
+Operativni centar radi 24/7, pa i stream obrada mora raditi
+kontinuirano. Batch obrada se izvršava na zahtev, a referentni podaci se
+osvežavaju nedeljno. Posledica: producer se izvršava kao Docker servis
+sa politikom \texttt{restart:\ unless-stopped}, a streaming aplikacije
+nadzire Airflow i automatski ih ponovo pokreće.
+
+\textbf{4.3 Postoje li zahtevi za bezbednost, ugovorne obaveze ili
+lokaciju podataka?}\\
+Svi podaci su javni i agregirani, bez ličnih podataka putnika. Ne
+postoje ugovorna ograničenja niti zahtevi za lokaciju podataka.
+Posledica: servisi su izolovani u internoj Docker mreži, spolja su
+izloženi samo web interfejsi, a kredencijali se čuvaju u \texttt{.env}
+fajlu van koda.
+
+\textbf{4.4 Da li je potrebno upravljanje master podacima (MDM)?}\\
+Master podatak sistema su stanice. Ridership koristi
+\texttt{station\_complex\_id}, a GTFS-Realtime \texttt{stop\_id} sa
+oznakom smera (npr. \texttt{A15N}); veza se izvodi iz polja
+\texttt{gtfs\_stop\_ids} skupa Stations and Complexes (npr.
+\texttt{132;\ D19;\ L02}). Posledica: tabela \texttt{stop\_complex\_map}
+(Silver) i dimenzija \texttt{dim\_station} (Gold) su jedinstven izvor
+podataka o stanicama i osvežavaju se nedeljno.
+
+\textbf{4.5 Koji su trenutni izazovi?}\\
+Ključni izazovi su ručno izveštavanje i odsustvo objedinjenog
+operativnog prikaza. Analiza feedova pokazala je da je polje
+\texttt{delay} popunjeno samo u feedu linije L, dok ostali feedovi
+sadrže samo prognozirano vreme dolaska. Posledica: kašnjenje se izvodi
+kao razlika poslednje i prve prognoze dolaska za isti par
+vožnja--stanica, a polje \texttt{delay} se koristi gde postoji; od toga
+zavise S1, S3 i S5.
+
+\subsection{Ključni faktori odluke}\label{kljuux10dni-faktori-odluke}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{1.1 i 1.4} (on-premise, bez budžeta): open-source komponente u
+  Docker kontejnerima.
+\item
+  \textbf{2.3 i 3.3} (osvežavanje na 30 s, latencija do 2 min): Lambda
+  obrazac, Kafka, Spark Structured Streaming i Citus kao serving sloj.
+\item
+  \textbf{2.2} (preko 100 miliona redova): HDFS i Spark.
+\item
+  \textbf{1.3} (kompetencije tima): Spark za oba toka obrade.
+\end{itemize}
+
+\subsection{Otvorena pitanja}\label{otvorena-pitanja}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.6000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.4000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pitanje
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Nadležnost
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Tačan broj istovremenih korisnika dashboard-a & rukovodstvo Rail Control
+Center-a i Operations Planning-a \\
+Plan popunjavanja polja \texttt{delay} na svim linijama & MTA
+GTFS-Realtime tim \\
+Period čuvanja arhive toka u Bronze zoni & Marcus Johnson, Elena
+Rodriguez \\
+Objavljivanje podataka za 2025. u istom ili novom skupu & MTA Open Data
+(data.ny.gov) \\
+\end{longtable}
+}
+
+\section{Rezultat sesije}\label{rezultat-sesije}
+
+\textbf{Prioritetni ciljevi}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Operativni dashboard sa latencijom do 2 minuta (S1--S5).
+\item
+  Automatizovano istorijsko izveštavanje (B1--B10).
+\item
+  Ad-hoc SQL pristup istoriji.
+\item
+  Pokretanje celog sistema jednom komandom.
+\end{enumerate}
+
+\textbf{Rešeni izazovi}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Izazov
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Rešenje
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Ručno izveštavanje u Excel-u & Spark obrada B1--B10, prikaz u
+Metabase-u \\
+Nema prikaza uticaja kašnjenja na putnike & S5: kašnjenja ponderisana sa
+\texttt{avg\_station\_hour} \\
+Neusklađeni identifikatori stanica & \texttt{stop\_complex\_map} i
+\texttt{dim\_station} \\
+Gubitak poruka pri zastoju obrade & Kafka i checkpoint na HDFS-u \\
+\end{longtable}
+}
+
+\textbf{Van obima}
+
+\begin{itemize}
+\tightlist
+\item
+  Prediktivni modeli gužve i kašnjenja nad arhivom toka.
+\item
+  Automatska kontrola kvaliteta podataka.
+\item
+  Autobuski GTFS-Realtime feedovi.
+\end{itemize}
+
+\section{Arhitekturalne odluke}\label{arhitekturalne-odluke}
+
+\subsection{AO1: Lambda obrazac}\label{ao1-lambda-obrazac}
+
+Sistem se sastoji od batch toka (istorija 2020--2024) i stream toka
+(GTFS-Realtime), sa zajedničkim serving slojem u Citus-u. Kappa obrazac
+je odbačen jer je istorija jednokratni skup od preko 20 GB CSV-a, a
+batch pitanja se računaju nad kompletnom istorijom. \emph{Osnov: 2.2,
+2.3, 3.2, 3.3.}
+
+\subsection{AO2: Kontejnerizacija}\label{ao2-kontejnerizacija}
+
+Svaka komponenta je zaseban kontejner u Docker Compose mreži
+\texttt{asvsp}. Ceo sistem se podiže jednom skriptom, a memorijski
+limiti su dimenzionisani za server sa 16 GB RAM-a. \emph{Osnov: 1.1,
+1.4, 1.5.}
+
+\subsection{AO3: Batch ingest preko
+Airflow-a}\label{ao3-batch-ingest-preko-airflow-a}
+
+DAG \texttt{ingest\_batch} generiše 60 taskova \texttt{download\_month}
+(dynamic task mapping, najviše 4 paralelno), koji preuzimaju podatke
+preko SODA API-ja i upisuju ih preko WebHDFS-a u Bronze
+(\texttt{ridership/year=/month=}). Task \texttt{validate\_bronze}
+proverava broj redova po mesecu i pokreće \texttt{batch\_pipeline}.
+Referentni skup stanica preuzima DAG \texttt{refresh\_stations}
+nedeljno. \emph{Osnov: 2.5, 2.6.}
+
+\subsection{AO4: GTFS-Realtime
+producer}\label{ao4-gtfs-realtime-producer}
+
+Python servis u zasebnom kontejneru na 30 s čita osam feedova i servisna
+obaveštenja, dekodira protobuf u JSON i u Kafku šalje samo izmenjene
+prognoze. Neispravne poruke se upisuju u \texttt{mta.dlq}. Servis je van
+Airflow-a jer zahteva kontinuirano izvršavanje sa intervalom kraćim od
+minuta. \emph{Osnov: 2.3, 2.4, 4.2.}
+
+\subsection{AO5: Apache Kafka}\label{ao5-apache-kafka}
+
+Klaster od 2 brokera u KRaft režimu, replikacija 2, retencija 3 dana.
+Teme: \texttt{mta.trip\_updates} i \texttt{mta.alerts} (producer),
+\texttt{mta.stop\_events} (\texttt{stream\_enrich}) i \texttt{mta.dlq}.
+Ključ particionisanja je \texttt{route\_id}, čime se čuva redosled
+poruka po liniji. \emph{Osnov: 2.3, 2.6, 4.1.}
+
+\subsection{AO6: HDFS data lake sa medallion
+zonama}\label{ao6-hdfs-data-lake-sa-medallion-zonama}
+
+HDFS (NameNode i 2 DataNode-a, replikacija 2) podeljen je na Bronze
+(sirovi podaci, nepromenljivi), Silver (očišćeni i standardizovani
+podaci) i Gold (data warehouse i rezultati upita). Čuvanje sirovih
+podataka omogućava ponovno izračunavanje Silver i Gold zone pri izmeni
+logike obrade. \emph{Osnov: 2.1, 2.2, 3.4.}
+
+\subsection{AO7: Parquet i Hive
+Metastore}\label{ao7-parquet-i-hive-metastore}
+
+Silver i Gold tabele su u formatu Parquet sa Snappy kompresijom, a
+velike tabele su particionisane po godini i mesecu. Tabele su
+registrovane u Hive Metastore-u, pa su dostupne Spark-u i Hive-u pod
+istim imenom; HiveServer2 obezbeđuje SQL pristup iz Hue-a. Iceberg i
+Delta Lake nisu uvedeni jer se podaci upisuju i prepisuju na nivou
+particija, bez potrebe za ACID izmenama pojedinačnih redova.
+\emph{Osnov: 1.3, 1.6, 2.2, 3.1.}
+
+\subsection{AO8: Gold zona kao zvezdasta
+šema}\label{ao8-gold-zona-kao-zvezdasta-ux161ema}
+
+Činjenična tabela \texttt{fact\_ridership\_hourly} (broj putnika i
+presedanja po satu, stanici, tarifi i načinu plaćanja) povezana je sa
+dimenzijama \texttt{dim\_station}, \texttt{dim\_date},
+\texttt{dim\_hour}, \texttt{dim\_fare\_class} i
+\texttt{dim\_payment\_method}. \texttt{dim\_station} je povezana sa
+\texttt{stop\_complex\_map}, čime se podaci iz toka vezuju za iste
+stanice. Gold zona sadrži i \texttt{avg\_station\_hour} (prosečna
+posećenost po stanici, danu u nedelji i satu, ulaz za S5) i rezultate
+\texttt{mart\_b01}--\texttt{mart\_b10}. \emph{Osnov: 3.1, 3.6, 4.4.}
+
+\subsection{AO9: Batch obrada u Apache
+Spark-u}\label{ao9-batch-obrada-u-apache-spark-u}
+
+Batch obrada je podeljena na nezavisno ponovljive PySpark poslove, koje
+Airflow pokreće sa \texttt{spark-submit} na Spark standalone klaster
+(master i 2 workera). Pitanja B1--B10 koriste window funkcije
+(rangiranje unutar opštine, poređenje sa prethodnim mesecom, pokretni
+tromesečni prosek). \emph{Osnov: 1.3, 2.2, 3.2.}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3298}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2979}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3723}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Posao
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Ulaz
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Izlaz
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{bronze\_to\_silver\_ridership} & Bronze \texttt{ridership/}
+(CSV) & Silver \texttt{ridership\_clean} \\
+\texttt{bronze\_to\_silver\_stations} & Bronze \texttt{stations/} (CSV)
+& Silver \texttt{station}, \texttt{stop\_complex\_map} \\
+\texttt{silver\_to\_gold\_dimensions} & Silver tabele & Gold
+\texttt{dim\_*} \\
+\texttt{silver\_to\_gold\_fact} & Silver \texttt{ridership\_clean}, Gold
+\texttt{dim\_*} & Gold \texttt{fact\_ridership\_hourly} \\
+\texttt{gold\_avg\_station\_hour} & Gold
+\texttt{fact\_ridership\_hourly} & Gold \texttt{avg\_station\_hour} \\
+\texttt{batch\_q01} \ldots{} \texttt{batch\_q10} & Gold zvezdasta šema &
+Gold \texttt{mart\_b01} \ldots{} \texttt{mart\_b10} \\
+\texttt{export\_marts\_to\_citus} & Gold \texttt{mart\_b*} & Citus, šema
+\texttt{marts} (JDBC) \\
+\end{longtable}
+}
+
+\subsection{AO10: Stream obrada u Spark Structured
+Streaming-u}\label{ao10-stream-obrada-u-spark-structured-streaming-u}
+
+\texttt{stream\_enrich} čita \texttt{mta.trip\_updates}, mapira
+\texttt{stop\_id} na stanicu preko \texttt{stop\_complex\_map}
+(stream-static join) i u stanju po paru (\texttt{trip\_id},
+\texttt{stop\_id}) čuva prvu i poslednju prognozu dolaska. Iz njih
+izvodi kašnjenje i broj promena prognoze i upisuje događaje u
+\texttt{mta.stop\_events}. \texttt{stream\_queries} čita
+\texttt{mta.stop\_events} i \texttt{mta.alerts} i računa S1--S5:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3542}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3125}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Pitanje
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Prozor
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Izlaz (Citus, šema \texttt{realtime})
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+S1 kašnjenja po liniji & sliding, 15 min, korak 1 min &
+\texttt{s1\_route\_delays\_15m} \\
+S2 obaveštenja po stanici & sliding, 30 min &
+\texttt{s2\_station\_alerts\_30m} \\
+S3 trajanje epizoda kašnjenja & session, gap 5 min &
+\texttt{s3\_delay\_episodes} \\
+S4 promene prognoze po liniji & sliding, 15 min &
+\texttt{s4\_route\_eta\_changes\_15m} \\
+S5 uticaj na putnike & 15 min, join sa \texttt{avg\_station\_hour} &
+\texttt{s5\_station\_impact\_15m} \\
+\end{longtable}
+}
+
+Parametri: watermark 2 min, trigger 30 s, checkpoint na HDFS-u. Upis u
+Citus je idempotentan (\texttt{INSERT\ …\ ON\ CONFLICT}). \emph{Osnov:
+1.3, 2.3, 3.3, 4.5.}
+
+\subsection{AO11: Arhiva toka u Bronze
+zoni}\label{ao11-arhiva-toka-u-bronze-zoni}
+
+Aplikacija \texttt{stream\_archive} na 5 minuta upisuje sirove poruke iz
+\texttt{mta.trip\_updates} i \texttt{mta.alerts} u Bronze
+\texttt{gtfs\_rt/}, particionisano po datumu i satu. Time istorija toka
+nadživljava retenciju Kafke i ostaje dostupna za analizu pouzdanosti i
+buduće modelovanje. \emph{Osnov: 3.4, 4.1.}
+
+\subsection{AO12: Citus kao serving
+sloj}\label{ao12-citus-kao-serving-sloj}
+
+Citus (koordinator i 2 workera) sadrži šemu \texttt{realtime} sa
+rezultatima S1--S5, distribuiranim po \texttt{route\_id} i
+\texttt{complex\_id}, i šemu \texttt{marts} sa rezultatima B1--B10, koji
+se prepisuju nakon svakog izvršavanja \texttt{batch\_pipeline}. Kao
+PostgreSQL ekstenzija obezbeđuje standardan SQL pristup i nativnu
+podršku u Metabase-u. Druid i Elasticsearch su odbačeni zbog malog obima
+rezultata i kompetencija tima. \emph{Osnov: 1.3, 3.1, 3.3, 3.5.}
+
+\subsection{AO13: Metabase i Hue}\label{ao13-metabase-i-hue}
+
+Metabase sadrži operativni dashboard (S1--S5, osvežavanje na 1 minut) i
+planerski dashboard (B1--B10), uz self-service izradu upita bez SQL-a.
+Hue obezbeđuje ad-hoc SQL nad Gold zonom preko HiveServer2. \emph{Osnov:
+3.1, 3.5, 3.6.}
+
+\subsection{AO14: Orkestracija u Apache
+Airflow-u}\label{ao14-orkestracija-u-apache-airflow-u}
+
+Airflow se izvršava sa CeleryExecutor-om (scheduler, dag-processor,
+worker, Redis, PostgreSQL). Spark poslove pokreće
+\texttt{SparkSubmitOperator} preko konekcije
+\texttt{spark://spark-master:7077}, a upis na HDFS se vrši preko WebHDFS
+konekcije.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1979}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.2396}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5625}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+DAG
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Raspored
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Taskovi
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{ingest\_batch} & ručno, jednokratno & \texttt{download\_month} ×
+60 → \texttt{validate\_bronze} → okida \texttt{batch\_pipeline} \\
+\texttt{batch\_pipeline} & okida ga \texttt{ingest\_batch} ili ručno &
+\texttt{bronze\_to\_silver\_ridership} ∥
+\texttt{bronze\_to\_silver\_stations} →
+\texttt{silver\_to\_gold\_dimensions} → \texttt{silver\_to\_gold\_fact}
+→ \texttt{gold\_avg\_station\_hour} → \texttt{batch\_q01} \ldots{}
+\texttt{batch\_q10} → \texttt{export\_marts\_to\_citus} \\
+\texttt{refresh\_stations} & \texttt{@weekly} &
+\texttt{download\_stations} → \texttt{bronze\_to\_silver\_stations} →
+\texttt{silver\_to\_gold\_dimensions} \\
+\texttt{streaming\_jobs} & \texttt{@continuous},
+\texttt{max\_active\_runs=1} & senzori za Kafka teme i
+\texttt{avg\_station\_hour} → \texttt{stream\_archive} ∥
+\texttt{stream\_enrich} ∥ \texttt{stream\_queries} \\
+\end{longtable}
+}
+
+Pool \texttt{spark} ograničava batch obradu na 2 istovremena Spark
+posla. Svi taskovi imaju definisane ponovne pokušaje; pri otkazu
+streaming posla Airflow ga ponovo pokreće, a obrada se nastavlja od
+poslednjeg checkpoint-a. \emph{Osnov: 1.3, 2.6, 4.1, 4.2.}
+
+
+
+
+\end{document}

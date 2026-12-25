@@ -1,0 +1,18 @@
+# Materijali predmeta (nisu deo projekta)
+/predavanja/
+/vezbe/
+/materijali/
+/ASVSP - Tehnička specifikacija.pdf
+
+# Lična priprema i zastarele verzije
+/odbrana/
+/PredlogASVSP.html
+/PredlogASVSP.odt
+/PredlogASVSP_files/
+
+# Kredencijali, logovi i privremeni fajlovi
+.env
+/arhitektura/airflow/logs/*
+!/arhitektura/airflow/logs/.gitkeep
+__pycache__/
+.quarto/

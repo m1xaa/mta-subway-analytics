@@ -1,0 +1,25 @@
+# Real-Time Subway Operations and Historical Ridership Analytics
+# Kompletna arhitektura sistema (AO1-AO14). Svaka celina je u svom fajlu u compose/.
+#
+# Pokretanje:  ./scripts/start.sh      (kreira mrežu asvsp i podiže sve servise)
+# Status:      ./scripts/status.sh
+# Gašenje:     ./scripts/stop.sh       (-v briše i volumene)
+
+name: mta
+
+# project_directory: . znači da se putanje i .env u svim fajlovima čitaju iz korena projekta.
+include:
+  - path: compose/hadoop.yml          # AO6, AO7: HDFS, YARN
+    project_directory: .
+  - path: compose/hive.yml            # AO7: Hive Metastore, HiveServer2
+    project_directory: .
+  - path: compose/spark.yml           # AO9-AO11: Spark standalone
+    project_directory: .
+  - path: compose/kafka.yml           # AO4, AO5: Kafka, Kafka UI, GTFS-RT producer
+    project_directory: .
+  - path: compose/citus.yml           # AO12: Citus
+    project_directory: .
+  - path: compose/vizualizacija.yml   # AO13: Metabase, Hue
+    project_directory: .
+  - path: compose/airflow.yml         # AO14: Airflow
+    project_directory: .

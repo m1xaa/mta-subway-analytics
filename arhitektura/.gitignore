@@ -1,0 +1,4 @@
+.env
+airflow/logs/*
+!airflow/logs/.gitkeep
+__pycache__/

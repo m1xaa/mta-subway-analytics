@@ -1,0 +1,83 @@
+# AO9, AO10, AO11: Spark standalone klaster i registracija Hive baza
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-spark: &spark
+  image: asvsp-spark:4.2.0
+  build: ./spark
+  networks: [asvsp]
+  restart: unless-stopped
+  mem_limit: 1g
+  volumes:
+    - ./spark/config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+    - ./spark/config/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+    - ./spark/config/core-site.xml:/opt/hadoop-conf/core-site.xml:ro
+
+services:
+  # =========================================================================
+  # AO9, AO10, AO11: Spark standalone klaster (master + 2 workera)
+  # =========================================================================
+  spark-master:
+    <<: *spark
+    hostname: spark-master
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.master.Master"]
+    environment:
+      SPARK_DAEMON_MEMORY: 192m
+      MALLOC_ARENA_MAX: 2
+      SPARK_DAEMON_JAVA_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+    ports:
+      - "8000:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8080/ >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  spark-worker-1: &spark-worker
+    <<: *spark
+    hostname: spark-worker-1
+    mem_limit: 5g        # 3g za executore + ne-heap memorija executora + worker daemon
+    command: ["/opt/spark/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "spark://spark-master:7077"]
+    environment:
+      SPARK_DAEMON_MEMORY: 192m
+      SPARK_DAEMON_JAVA_OPTS: -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+      MALLOC_ARENA_MAX: 2             # nasleđuju ga i executori
+      SPARK_WORKER_CORES: 4
+      SPARK_WORKER_MEMORY: 3g
+    ports:
+      - "8001:8081"
+    depends_on:
+      spark-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail --silent http://localhost:8081/ >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  spark-worker-2:
+    <<: *spark-worker
+    hostname: spark-worker-2
+    ports:
+      - "8002:8081"
+
+  # Jednokratno: Hive baze silver i gold nad HDFS zonama (Spark -> Hive Metastore).
+  catalog-init:
+    <<: *spark
+    restart: "no"
+    command: ["/opt/spark/bin/spark-submit", "--master", "local[1]", "--driver-memory", "512m", "/init/init_catalog.py"]
+    volumes:
+      - ./spark/config/spark-defaults.conf:/opt/spark/conf/spark-defaults.conf:ro
+      - ./spark/config/hive-site.xml:/opt/spark/conf/hive-site.xml:ro
+      - ./spark/config/core-site.xml:/opt/hadoop-conf/core-site.xml:ro
+      - ./spark/init_catalog.py:/init/init_catalog.py:ro
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      hdfs-init:
+        condition: service_completed_successfully

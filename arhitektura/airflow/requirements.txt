@@ -1,0 +1,7 @@
+apache-airflow-providers-apache-hdfs==4.13.0
+apache-airflow-providers-apache-hive==9.6.2
+apache-airflow-providers-apache-spark==6.3.2
+apache-airflow-providers-celery==3.24.0
+apache-airflow-providers-postgres==7.0.2
+confluent-kafka
+pyspark==4.2.0

@@ -1,0 +1,136 @@
+# AO4: GTFS-Realtime producer, AO5: Apache Kafka (KRaft) i Kafka UI
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-kafka-broker-env: &kafka-broker-env
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@broker1:9093,2@broker2:9093
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT,CONTROLLER:PLAINTEXT
+  KAFKA_LOG_DIRS: /var/lib/kafka/data
+  KAFKA_DEFAULT_REPLICATION_FACTOR: 2
+  KAFKA_MIN_INSYNC_REPLICAS: 1
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 2
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_LOG_RETENTION_HOURS: 72
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+  KAFKA_HEAP_OPTS: -Xmx384m -Xms128m
+  KAFKA_JVM_PERFORMANCE_OPTS: -server -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m -Djava.awt.headless=true
+  MALLOC_ARENA_MAX: 2
+  CLUSTER_ID: TVRBLU1UQS1DTFVTVEVSLTE
+
+x-kafka-health: &kafka-health
+  healthcheck:
+    test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9092'"]
+    interval: 10s
+    timeout: 5s
+    retries: 30
+    start_period: 20s
+
+services:
+  # =========================================================================
+  # AO5: Apache Kafka (2 brokera, KRaft) + Kafka UI
+  # =========================================================================
+  broker1:
+    <<: *kafka-health
+    image: apache/kafka:4.1.1
+    hostname: broker1
+    mem_limit: 1g
+    networks: [asvsp]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:29092:29092"   # samo lokalno
+    environment:
+      <<: *kafka-broker-env
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker1:9092,PLAINTEXT_HOST://localhost:29092
+    volumes:
+      - kafka_broker1:/var/lib/kafka/data
+
+  broker2:
+    <<: *kafka-health
+    image: apache/kafka:4.1.1
+    hostname: broker2
+    mem_limit: 1g
+    networks: [asvsp]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:29093:29093"   # samo lokalno
+    environment:
+      <<: *kafka-broker-env
+      KAFKA_NODE_ID: 2
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093,PLAINTEXT_HOST://:29093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://broker2:9092,PLAINTEXT_HOST://localhost:29093
+    volumes:
+      - kafka_broker2:/var/lib/kafka/data
+
+  # Jednokratno: teme mta.trip_updates, mta.alerts, mta.stop_events, mta.dlq.
+  kafka-init:
+    image: apache/kafka:4.1.1
+    networks: [asvsp]
+    restart: "no"
+    entrypoint: ["/bin/bash", "/init/create_topics.sh"]
+    mem_limit: 512m
+    volumes:
+      - ./kafka/create_topics.sh:/init/create_topics.sh:ro
+    depends_on:
+      broker1:
+        condition: service_healthy
+      broker2:
+        condition: service_healthy
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:v0.7.2
+    hostname: kafka-ui
+    mem_limit: 768m      # -Xmx192m + ne-heap memorija
+    networks: [asvsp]
+    restart: unless-stopped
+    ports:
+      - "8092:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: mta-kafka
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: broker1:9092,broker2:9092
+      JAVA_OPTS: -Xmx192m -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+      MALLOC_ARENA_MAX: 2
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    depends_on:
+      broker1:
+        condition: service_healthy
+      broker2:
+        condition: service_healthy
+
+  # =========================================================================
+  # AO4: GTFS-Realtime producer (24/7 servis, van Airflow-a)
+  # =========================================================================
+  gtfs-rt-producer:
+    image: mta-gtfs-rt-producer:1.0
+    build: ./producer
+    hostname: gtfs-rt-producer
+    mem_limit: 256m
+    networks: [asvsp]
+    restart: unless-stopped
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: broker1:9092,broker2:9092
+      POLL_INTERVAL_SEC: 30
+      ALERT_REFRESH_SEC: 300
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+
+volumes:
+  kafka_broker1:
+  kafka_broker2:

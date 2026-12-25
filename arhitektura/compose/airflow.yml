@@ -1,0 +1,165 @@
+# AO14: Airflow 3 (CeleryExecutor)
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-airflow: &airflow
+  image: asvsp-airflow:3.3.2
+  build: ./airflow
+  networks: [asvsp]
+  restart: unless-stopped
+  mem_limit: 1g
+  user: "${AIRFLOW_UID:-1000}:0"
+  environment: &airflow-env
+    AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+    AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://airflow:${AIRFLOW_DB_PASSWORD}@airflow-postgres/airflow
+    AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://airflow:${AIRFLOW_DB_PASSWORD}@airflow-postgres/airflow
+    AIRFLOW__CELERY__BROKER_URL: redis://:@airflow-redis:6379/0
+    AIRFLOW__CELERY__WORKER_CONCURRENCY: 6   # 3 streaming + 2 batch posla + 1 pomoćni
+    AIRFLOW__CORE__FERNET_KEY: ${AIRFLOW_FERNET_KEY}
+    AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+    AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    AIRFLOW__CORE__AUTH_MANAGER: airflow.api_fastapi.auth.managers.simple.simple_auth_manager.SimpleAuthManager
+    AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_ALL_ADMINS: "true"
+    AIRFLOW__CORE__EXECUTION_API_SERVER_URL: http://airflow-apiserver:8080/execution/
+    AIRFLOW__API__BASE_URL: http://airflow-apiserver:8080/
+    AIRFLOW__API_AUTH__JWT_SECRET: ${AIRFLOW_JWT_SECRET}
+    AIRFLOW__SCHEDULER__ENABLE_HEALTH_CHECK: "true"
+    MTA_KAFKA_BOOTSTRAP: broker1:9092,broker2:9092
+    CITUS_USER: ${CITUS_USER}
+    CITUS_PASSWORD: ${CITUS_PASSWORD}
+    CITUS_DB: ${CITUS_DB}
+  volumes:
+    - ./airflow/dags:/opt/airflow/dags
+    - ./airflow/logs:/opt/airflow/logs
+    - ./airflow/config:/opt/airflow/config
+    - ./airflow/plugins:/opt/airflow/plugins
+    - ./airflow/files:/opt/airflow/files
+
+x-airflow-depends: &airflow-depends
+  airflow-postgres:
+    condition: service_healthy
+  airflow-redis:
+    condition: service_healthy
+  airflow-init:
+    condition: service_completed_successfully
+
+services:
+  # =========================================================================
+  # AO14: Airflow 3 (CeleryExecutor): api-server, scheduler, dag-processor,
+  # Celery worker, Redis, PostgreSQL
+  # =========================================================================
+  airflow-postgres:
+    image: postgres:17.7
+    hostname: airflow-postgres
+    mem_limit: 1g
+    networks: [asvsp]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: airflow
+      POSTGRES_USER: airflow
+      POSTGRES_PASSWORD: ${AIRFLOW_DB_PASSWORD}
+    volumes:
+      - airflow_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U airflow -d airflow"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  airflow-redis:
+    image: redis:7-alpine
+    hostname: airflow-redis
+    mem_limit: 256m
+    networks: [asvsp]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Jednokratno: migracija baze, konekcije (Spark, HDFS, Hive, Citus) i pool spark.
+  airflow-init:
+    <<: *airflow
+    restart: "no"
+    user: "0:0"
+    entrypoint: /bin/bash
+    command:
+      - -c
+      - |
+        mkdir -p /opt/airflow/logs /opt/airflow/plugins
+        chown -R "${AIRFLOW_UID:-1000}:0" /opt/airflow/logs /opt/airflow/plugins
+        /entrypoint airflow version
+        PYTHONUSERBASE=/home/airflow/.local bash /opt/airflow/config/setup_objects.sh
+    environment:
+      <<: *airflow-env
+      _AIRFLOW_DB_MIGRATE: "true"
+    depends_on:
+      airflow-postgres:
+        condition: service_healthy
+      airflow-redis:
+        condition: service_healthy
+
+  airflow-apiserver:
+    <<: *airflow
+    hostname: airflow-apiserver
+    command: api-server
+    ports:
+      - "8080:8080"
+    depends_on: *airflow-depends
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/api/v2/monitor/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  airflow-scheduler:
+    <<: *airflow
+    hostname: airflow-scheduler
+    command: scheduler
+    depends_on: *airflow-depends
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8974/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
+
+  airflow-dag-processor:
+    <<: *airflow
+    hostname: airflow-dag-processor
+    command: dag-processor
+    depends_on: *airflow-depends
+    healthcheck:
+      test: ["CMD-SHELL", "airflow jobs check --job-type DagProcessorJob --hostname \"$${HOSTNAME}\""]
+      interval: 60s
+      timeout: 30s
+      retries: 5
+      start_period: 60s
+
+  # Driver Spark poslova radi ovde (client mode), pa worker ima fiksno ime u mreži.
+  airflow-worker:
+    <<: *airflow
+    hostname: airflow-worker
+    mem_limit: 5g        # Celery worker + driveri Spark poslova (client mode)
+    command: celery worker
+    environment:
+      <<: *airflow-env
+      DUMB_INIT_SETSID: "0"
+      MALLOC_ARENA_MAX: 2       # nasleđuju ga i driveri Spark poslova
+    depends_on: *airflow-depends
+    healthcheck:
+      test: ["CMD-SHELL", "celery --app airflow.providers.celery.executors.celery_executor.app inspect ping -d \"celery@$${HOSTNAME}\""]
+      interval: 30s
+      timeout: 20s
+      retries: 10
+      start_period: 40s
+
+volumes:
+  airflow_db:

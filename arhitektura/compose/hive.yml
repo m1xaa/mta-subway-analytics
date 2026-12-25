@@ -1,0 +1,111 @@
+# AO7: Hive Metastore i HiveServer2
+# Uključuje se iz ../docker-compose.yml (project_directory je koren projekta,
+# pa su putanje kao ./hadoop/config relativne u odnosu na koren).
+
+networks:
+  asvsp:
+    name: asvsp
+    external: true
+
+x-hive: &hive
+  image: asvsp-hive:4.2.1
+  build: ./hive
+  networks: [asvsp]
+  restart: unless-stopped
+
+# hive-site.xml je specifičan za Hive; Hadoop konfiguracija se deli sa klasterom (jedan izvor).
+x-hive-conf: &hive-conf
+  - ./hive/config/hive-site.xml:/hive_custom_conf/hive-site.xml:ro
+  - ./hadoop/config/core-site.xml:/hive_custom_conf/core-site.xml:ro
+  - ./hadoop/config/hdfs-site.xml:/hive_custom_conf/hdfs-site.xml:ro
+  - ./hadoop/config/mapred-site.xml:/hive_custom_conf/mapred-site.xml:ro
+  - ./hadoop/config/yarn-site.xml:/hive_custom_conf/yarn-site.xml:ro
+
+services:
+  # =========================================================================
+  # AO7: Hive Metastore (katalog Silver/Gold tabela) i HiveServer2 (SQL za Hue)
+  # =========================================================================
+  hive-metastore-postgresql:
+    image: postgres:17.7
+    hostname: hive-metastore-postgresql
+    mem_limit: 512m
+    networks: [asvsp]
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: metastore
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: ${HIVE_METASTORE_DB_PASSWORD}
+    volumes:
+      - hive_metastore_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hive -d metastore"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  hive-metastore:
+    <<: *hive
+    hostname: hive-metastore
+    mem_limit: 1g        # -Xmx512m
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      HIVE_CUSTOM_CONF_DIR: /hive_custom_conf
+      MALLOC_ARENA_MAX: 2
+      SERVICE_OPTS: >-
+        -Xmx512m
+        -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+        -Djavax.jdo.option.ConnectionDriverName=org.postgresql.Driver
+        -Djavax.jdo.option.ConnectionURL=jdbc:postgresql://hive-metastore-postgresql:5432/metastore
+        -Djavax.jdo.option.ConnectionUserName=hive
+        -Djavax.jdo.option.ConnectionPassword=${HIVE_METASTORE_DB_PASSWORD}
+    volumes: *hive-conf
+    depends_on:
+      hive-metastore-postgresql:
+        condition: service_healthy
+      namenode:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/9083'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+
+  hive-server:
+    <<: *hive
+    hostname: hive-server
+    mem_limit: 2g        # -Xmx1024m + lokalni taskovi MapReduce upita
+    environment:
+      SERVICE_NAME: hiveserver2
+      IS_RESUME: "true"
+      # PID fajl na tmpfs-u, da zaostali fajl ne blokira start posle restarta kontejnera.
+      HIVESERVER2_PID_DIR: /run/hiveserver2
+      HIVE_CUSTOM_CONF_DIR: /hive_custom_conf
+      MALLOC_ARENA_MAX: 2
+      SERVICE_OPTS: >-
+        -Xmx1024m
+        -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:ReservedCodeCacheSize=64m
+        -Dhive.metastore.uris=thrift://hive-metastore:9083
+    tmpfs:
+      - /run/hiveserver2:mode=1777,size=1m
+    ports:
+      - "127.0.0.1:10000:10000"   # JDBC, samo lokalno
+      - "10002:10002"
+    volumes: *hive-conf
+    depends_on:
+      hive-metastore:
+        condition: service_healthy
+      datanode1:
+        condition: service_healthy
+      datanode2:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/10000'"]
+      interval: 10s
+      timeout: 10s
+      retries: 40
+      start_period: 40s
+
+volumes:
+  hive_metastore_db:

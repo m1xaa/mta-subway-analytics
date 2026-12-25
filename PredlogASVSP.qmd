@@ -1,0 +1,192 @@
+---
+format:
+  revealjs:
+    theme: default
+    css: presentation.css
+    slide-number: true
+    lang: sr
+    transition: slide
+  pdf:
+    documentclass: scrartcl
+    papersize: a4
+    lang: sr
+    toc: false
+    number-sections: false
+---
+
+## Real-Time Subway Operations and Historical Ridership Analytics
+
+**Predmet:** Arhitektura sistema velikih skupova podataka
+
+## 1. Motivacija
+
+Metro sistemi predstavljaju kompleksne transportne sisteme koji
+svakodnevno prevoze veliki broj putnika. Efikasno upravljanje takvim
+sistemom zahteva razumevanje obrazaca korišćenja, opterećenosti stanica
+i trenutnog stanja saobraćaja.
+
+Istorijski podaci omogućavaju analizu potražnje i identifikovanje
+najopterećenijih stanica i perioda dana. Sa druge strane, podaci u
+realnom vremenu omogućavaju praćenje kašnjenja, promena u rasporedu i
+operativnih poremećaja.
+
+## 2. Cilj projekta
+
+Cilj je razvoj platforme koja objedinjuje istorijske i streaming podatke
+o radu njujorškog metro sistema (MTA).
+
+Platforma treba da omogući:
+
+- Analizu istorijske posećenosti stanica i identifikaciju najprometnijih vremena i lokacija.
+- Praćenje kašnjenja i operativnih problema u realnom vremenu.
+- Povezivanje trenutnih poremećaja sa istorijskom opterećenošću stanica radi procene potencijalnog uticaja na putnike.
+
+**Šta to omogućava:**
+
+- Brzo prepoznavanje poremećaja koji mogu da pogode najveći broj putnika.
+- Usmeravanje operativnih timova i resursa tamo gde su najpotrebniji.
+
+## 3. Zainteresovane strane (Stakeholders)
+
+::: {.stakeholders}
+| Zainteresovana strana | Očekivani doprinos |
+|----|----|
+| MTA operativni tim | Praćenje kašnjenja, prekida i stanja linija radi efikasnijeg reagovanja. |
+| Planeri javnog prevoza | Analiza dugoročnih obrazaca potražnje i identifikovanje najopterećenijih stanica. |
+:::
+
+## 4. Izvori podataka
+
+### 4.1. MTA Subway Hourly Ridership (2020–2024)
+
+::: {.compact}
+Batch dataset
+
+**Izvor:**  
+[https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2020-2024/wujg-7c2s](https://data.ny.gov/Transportation/MTA-Subway-Hourly-Ridership-2020-2024/wujg-7c2s?utm_source=chatgpt.com)
+
+Sadrži istorijske podatke o broju putnika po stanici i satu.
+
+Najvažnije kolone:
+
+- *transit_timestamp* , vremenska oznaka
+- *transit_mode* , tip transporta
+- *station_complex_id* , identifikator kompleksa stanica
+- *station_complex* , naziv kompleksa
+- *borough* , oblast grada
+- *payment_method* , način plaćanja
+- *fare_class_category* , kategorija tarife
+- *ridership* , broj putnika
+- *transfers* , broj transfera
+- *latitude*, *longitude* , geografske koordinate
+:::
+
+## 4. Izvori podataka
+
+### 4.2. MTA GTFS Realtime
+
+::: {.compact}
+
+Streaming dataset
+
+**Izvor:**  
+<https://api.mta.info/>
+
+Sadrži podatke o trenutnom stanju metro sistema, uključujući informacije
+o vožnjama, dolascima, kašnjenjima, pozicijama vozila i servisnim
+obaveštenjima.
+
+Najvažnija polja:
+
+- *route_id* , identifikator linije
+- *trip_id* , identifikator vožnje
+- *stop_id* , identifikator stanice
+- *arrival.time* , očekivano vreme dolaska
+- *arrival.delay* , kašnjenje dolaska
+- *departure.time* , očekivano vreme polaska
+- *vehicle.id* , identifikator vozila
+- *position.latitude*, *position.longitude* , pozicija vozila
+- *timestamp* , vreme prijavljivanja pozicije
+- *cause*, *effect* , uzrok i efekat servisnog problema
+- *header_text*, *description_text* , tekst servisnog obaveštenja
+:::
+
+## 4. Izvori podataka
+
+### 4.3. MTA Subway Stations and Complexes
+
+::: {.compact}
+
+Referentni dataset
+
+**Izvor:**  
+<https://data.ny.gov/api/views/5f5g-n3cz/rows.csv?accessType=DOWNLOAD>
+
+Sadrži informacije o stanicama i kompleksima stanica, uključujući
+njihove identifikatore i karakteristike.
+
+Najvažnije kolone:
+
+- *Complex ID* , identifikator kompleksa
+- *GTFS Stop IDs* , GTFS identifikatori stanica
+- *Station IDs* , identifikatori stanica
+- *Stop Name* , naziv stanice
+- *Display Name* , naziv za prikaz
+- *Borough* , oblast grada
+- *Daytime Routes* , linije koje opslužuju stanicu
+- *Structure Type* , tip konstrukcije
+- *ADA* , informacije o pristupačnosti
+- *Latitude*, *Longitude* , geografske koordinate
+
+:::
+
+## 5. Batch analitička pitanja
+
+Na osnovu istorijskih podataka o posećenosti metro stanica moguće je odgovoriti na sledećih deset pitanja:
+
+1. Kako se prosečan broj putnika menja po satima tokom dana?
+2. Kako se ukupan broj putnika razlikuje između različitih opština oblasti?
+3. Koje kategorije putnika ostvaruju najviše vožnji?
+4. Koje stanice imaju najveći prosečan broj putnika tokom radnih dana, rangirano unutar svake opštine oblasti?
+5. Kolika je razlika između jutarnjeg i večernjeg špica za svaku stanicu i kako se stanice rangiraju prema toj razlici?
+6. Kako se mesečni broj OMNY i MetroCard vožnji menjao u odnosu na prethodni mesec i kolika je procentualna promena?
+7. Koje stanice imaju najveći udeo transfera u ukupnom broju putnika i kako se taj udeo rangira u odnosu na ostale stanice?
+8. Koje stanice imaju najveći rast ili pad posećenosti u odnosu na prethodni mesec?
+9. Kako se prosečna mesečna posećenost stanica menja u odnosu na pokretni tromesečni prosek?
+10. Koje stanice imaju najveća odstupanja od svog uobičajenog broja putnika?
+
+## 6. Streaming analitička pitanja
+
+Na osnovu podataka koji se prikupljaju u realnom vremenu moguće je odgovoriti na sledećih pet pitanja:
+
+1. Koje linije imaju najveći prosečan broj prijavljenih kašnjenja u poslednjih 15 minuta?
+2. Na kojim stanicama je zabeležen najveći broj aktivnih servisnih obaveštenja u poslednjih 30 minuta?
+3. Koliko u proseku traju epizode kašnjenja po linijama?
+4. Koje linije imaju najveći broj promena očekivanih vremena dolaska u poslednjih 15 minuta?
+5. Na kojim stanicama je u poslednjih 15 minuta zabeležen najveći broj kašnjenja, uzimajući u obzir njihovu istorijsku prosečnu posećenost?
+
+## 7. Struktura skladišta podataka
+
+Sistem će koristiti **Medallion arhitekturu**, organizovanu u tri sloja:
+Bronze, Silver i Gold.
+
+### Bronze Layer
+
+Sirovi podaci preuzeti iz svih izvora, bez značajnih transformacija.
+
+- Originalni batch CSV fajlovi.
+- Originalni referentni podaci o stanicama.
+
+### Silver Layer
+
+Očišćeni, validirani i standardizovani podaci.
+
+- Standardizacija vremenskih oznaka i tipova podataka.
+- Uklanjanje duplikata.
+- Obrada nedostajućih i nevalidnih vrednosti.
+- Mapiranje *stop_id* na *station_complex_id*.
+
+### Gold Layer
+
+Gold sloj predstavlja **Data Warehouse**, organizovan kroz dimenzionalni
+model (Star Schema).
